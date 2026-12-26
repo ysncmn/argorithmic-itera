@@ -1,0 +1,10 @@
+{
+  "name": "Argorithmic Itera",
+  "short_name": "Itera",
+  "description": "Sürükle-bırak akış diyagramı ve kural motoru",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "orientation": "any"
+}
