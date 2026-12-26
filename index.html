@@ -1,2118 +1,1034 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <title>Argorithmic Itera</title>
-<link rel="manifest" href="./manifest.json">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Itera">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0b1120">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Akış &amp; Kural Motoru — Yerel Öncelikli Diyagram Aracı</title>
+  <title>Argorithmic Itera</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Itera" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <style>
-    /* ============================
-       TEMA VE TASARIM DEĞİŞKENLERİ
-       ============================ */
     :root {
-      --bg-app: #0d1117;
-      --bg-panel: #161b22;
-      --bg-elevated: #1f2630;
-      --bg-input: #0d1117;
-      --bg-canvas: #0b0f14;
-      --border: #30363d;
-      --border-strong: #484f58;
-      --text-primary: #e6edf3;
-      --text-secondary: #8b949e;
-      --text-muted: #6e7681;
-
-      --accent-blue: #3b82f6;
-      --accent-blue-hover: #2563eb;
-      --accent-green: #22c55e;
-      --accent-green-glow: rgba(34, 197, 94, 0.35);
-      --accent-amber: #f59e0b;
-      --accent-amber-glow: rgba(245, 158, 11, 0.35);
-      --accent-red: #ef4444;
-      --accent-purple: #a855f7;
-      --accent-cyan: #06b6d4;
-      --accent-teal: #14b8a6;
-
-      --radius-sm: 6px;
-      --radius-md: 8px;
-      --radius-lg: 10px;
-      --shadow-node: 0 8px 24px rgba(0, 0, 0, 0.45);
-      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --font-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+      --node-bg: #1e293b;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      background-color: var(--bg-app);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      font-size: 13px;
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    input, select, textarea { user-select: text; -webkit-user-select: text; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      width: 100vw;
       overflow: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #484f58; }
-
-    /* ============================
-       ANA YERLEŞİM
-       ============================ */
-    .app-shell {
       display: flex;
       flex-direction: column;
-      width: 100%;
-      height: 100%;
+      touch-action: none;
     }
 
+    /* Toolbar */
     .toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      background-color: var(--bg-panel);
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
-      flex-wrap: wrap;
-      min-height: 52px;
-      z-index: 30;
-    }
-
-    .toolbar-group {
+      height: 48px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--panel-border);
       display: flex;
       align-items: center;
       gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 13.5px;
-      color: var(--text-primary);
-      padding-right: 10px;
-      border-right: 1px solid var(--border);
-    }
-
-    .brand-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 3px;
-      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
-      box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
-    }
-
-    .project-name-input {
-      background-color: var(--bg-input);
-      border: 1px solid var(--border);
-      color: var(--text-primary);
-      padding: 5px 9px;
-      border-radius: var(--radius-sm);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      width: 190px;
-      outline: none;
-    }
-    .project-name-input:focus { border-color: var(--accent-blue); }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      padding: 5px 9px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background-color: var(--bg-elevated);
-      color: var(--text-primary);
-      font-size: 11.5px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.15s ease;
+      padding: 0 10px;
+      overflow-x: auto;
       white-space: nowrap;
-      user-select: none;
+      flex-shrink: 0;
+      z-index: 30;
     }
-    .btn:hover { background-color: #28313d; border-color: var(--border-strong); }
-    .btn:active { transform: translateY(1px); }
-    .btn-sm { padding: 4px 7px; font-size: 11px; }
-    .btn-primary { background-color: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
-    .btn-primary:hover { background-color: var(--accent-blue-hover); border-color: var(--accent-blue-hover); }
-    .btn-run {
-      background: linear-gradient(135deg, #16a34a, #15803d);
-      border-color: #22c55e;
-      color: #fff;
-      font-weight: 600;
-      box-shadow: 0 0 12px rgba(34, 197, 94, 0.25);
+    .brand { font-weight: 700; color: #60a5fa; font-size: 14px; margin-right: 4px; }
+    .proj-input {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: var(--text);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      width: 130px;
     }
-    .btn-run:hover { background: linear-gradient(135deg, #22c55e, #16a34a); }
-    .btn-danger {
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.35);
-      background-color: rgba(239, 68, 68, 0.1);
-    }
-    .btn-danger:hover { background-color: rgba(239, 68, 68, 0.22); border-color: var(--accent-red); color: #fff; }
-    .btn-active-mode {
-      background-color: rgba(245, 158, 11, 0.18);
-      border-color: var(--accent-amber);
-      color: #fcd34d;
-    }
-    .btn-dir {
-      background-color: rgba(6, 182, 212, 0.14);
-      border-color: rgba(6, 182, 212, 0.45);
-      color: #67e8f9;
-    }
-
-    .zoom-group {
+    button {
+      background: #1f2937;
+      color: var(--text);
+      border: 1px solid #374151;
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      overflow: hidden;
-      background-color: var(--bg-input);
+      gap: 4px;
     }
-    .zoom-group .btn {
-      border: none;
-      border-radius: 0;
-      background: transparent;
-      padding: 5px 7px;
-    }
-    .zoom-group .btn:hover { background-color: var(--bg-elevated); }
-    .zoom-label {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      padding: 0 6px;
-      color: var(--text-secondary);
-      min-width: 44px;
-      text-align: center;
-      border-left: 1px solid var(--border);
-      border-right: 1px solid var(--border);
-    }
+    button:hover { background: #374151; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.run { background: #059669; border-color: #059669; color: #fff; }
+    button.danger { background: #7f1d1d; border-color: #991b1b; color: #fecaca; }
+    button.active { background: var(--purple); border-color: var(--purple); color: #fff; }
+    .spacer { flex: 1; }
 
-    /* 3 Sütunlu Çalışma Alanı */
+    /* Workspace */
     .workspace {
-      display: flex;
       flex: 1;
-      min-height: 0;
+      display: flex;
       position: relative;
-    }
-
-    /* Sol Panel */
-    .panel-left {
-      width: 280px;
-      background-color: var(--bg-panel);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
       overflow: hidden;
-      z-index: 20;
     }
-
-    .panel-tabs {
+    .sidebar {
+      width: 260px;
+      background: var(--panel);
+      border-right: 1px solid var(--panel-border);
       display: flex;
-      border-bottom: 1px solid var(--border);
-      background-color: var(--bg-app);
-    }
-    .panel-tab {
-      flex: 1;
-      padding: 9px 6px;
-      text-align: center;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      background: transparent;
-      border: none;
-      border-bottom: 2px solid transparent;
-      cursor: pointer;
-    }
-    .panel-tab.active {
-      color: var(--accent-blue);
-      border-bottom-color: var(--accent-blue);
-      background-color: var(--bg-panel);
-    }
-
-    .panel-body {
-      flex: 1;
+      flex-direction: column;
       overflow-y: auto;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .section-card {
-      background-color: rgba(13, 17, 23, 0.45);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
       padding: 10px;
+      gap: 12px;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+    .inspector {
+      width: 270px;
+      background: var(--panel);
+      border-left: 1px solid var(--panel-border);
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      overflow-y: auto;
+      padding: 10px;
+      gap: 10px;
+      z-index: 20;
+      flex-shrink: 0;
     }
-
     .section-title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-secondary);
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
     }
-
-    .toolbox-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-    }
-    .tool-btn {
+    .node-palette { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .param-row, .rule-row {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      padding: 6px;
+      margin-bottom: 6px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
       gap: 4px;
-      padding: 8px 6px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border);
-      background-color: var(--bg-elevated);
-      color: var(--text-primary);
-      cursor: pointer;
-      font-size: 11px;
-      font-weight: 500;
     }
-    .tool-btn:hover { border-color: var(--border-strong); transform: translateY(-1px); }
-    .tool-btn .dot { width: 10px; height: 10px; border-radius: 50%; }
-    .tool-btn.span-2 { grid-column: span 2; flex-direction: row; }
-
-    .input, .select, .textarea {
-      width: 100%;
-      background-color: var(--bg-input);
-      border: 1px solid var(--border);
-      color: var(--text-primary);
-      padding: 5px 8px;
-      border-radius: var(--radius-sm);
+    .row-inline { display: flex; gap: 4px; align-items: center; }
+    .field {
+      background: #0b1120;
+      border: 1px solid #334155;
+      color: var(--text);
+      padding: 4px 6px;
+      border-radius: 4px;
       font-size: 12px;
-      font-family: inherit;
-      outline: none;
+      width: 100%;
     }
-    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent-blue); }
-    .textarea { resize: vertical; min-height: 48px; }
+    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--panel-border); padding-bottom: 6px; }
+    .tab { flex: 1; justify-content: center; font-size: 11px; }
+    .tab.active { background: #1e293b; border-color: var(--accent); }
 
-    .form-row { display: flex; gap: 6px; align-items: center; }
-
-    .param-form {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-    .param-list, .project-list { display: flex; flex-direction: column; gap: 6px; }
-    .param-item {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 7px 8px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background-color: var(--bg-elevated);
-    }
-    .param-item-head { display: flex; align-items: center; justify-content: space-between; }
-    .param-name { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: #93c5fd; }
-    .param-type { font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); }
-
-    .project-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 7px 9px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background-color: var(--bg-elevated);
-      cursor: pointer;
-    }
-    .project-item:hover { border-color: var(--accent-blue); }
-    .project-item.active { border-color: var(--accent-blue); background-color: rgba(59, 130, 246, 0.15); }
-    .project-item-name {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      flex: 1;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 6px;
-      border-radius: 999px;
-      font-size: 10px;
-      font-weight: 600;
-    }
-    .badge-fs { background-color: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
-    .badge-ls { background-color: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.3); }
-
-    .info-banner {
-      padding: 7px 9px;
-      border-radius: var(--radius-sm);
-      background-color: rgba(245, 158, 11, 0.1);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      color: #fde68a;
-      font-size: 11px;
-      line-height: 1.4;
-    }
-
-    /* ============================
-       SONSUZ TUVAL (PAN & ZOOM)
-       ============================ */
-    .canvas-container {
+    /* Canvas */
+    .canvas-wrap {
       flex: 1;
       position: relative;
       overflow: hidden;
-      background-color: var(--bg-canvas);
-      background-image: radial-gradient(#242d3a 1.25px, transparent 1.25px);
-      background-size: 24px 24px;
-      cursor: grab;
+      background-color: var(--bg);
+      background-image: radial-gradient(#1f2937 1px, transparent 1px);
+      background-size: 20px 20px;
+      touch-action: none;
     }
-    .canvas-container.panning { cursor: grabbing; }
-
-    .viewport-transform {
+    #viewport {
       position: absolute;
-      left: 0;
       top: 0;
-      width: 0;
-      height: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
       transform-origin: 0 0;
-      will-change: transform;
     }
-
-    .edges-layer {
+    #edges-svg {
       position: absolute;
-      left: 0;
       top: 0;
-      width: 1px;
-      height: 1px;
+      left: 0;
+      width: 4000px;
+      height: 4000px;
       overflow: visible;
       pointer-events: none;
-      z-index: 2;
     }
-
-    .edge-path {
+    #edges-svg path.edge-line {
       fill: none;
-      stroke: #4b5563;
-      stroke-width: 2.2;
+      stroke: #475569;
+      stroke-width: 2.5px;
       pointer-events: stroke;
       cursor: pointer;
     }
-    .edge-path:hover { stroke: #93c5fd; stroke-width: 3.2; }
-    .edge-path.selected { stroke: var(--accent-blue); stroke-width: 3.5; }
-    .edge-path.active-sim {
-      stroke: var(--accent-green);
-      stroke-width: 3.8;
-      filter: drop-shadow(0 0 6px rgba(34, 197, 94, 0.6));
-    }
+    #edges-svg path.edge-line.active-path { stroke: var(--green); stroke-width: 3.5px; }
+    #edges-svg path.edge-line.selected { stroke: var(--accent); stroke-width: 3.5px; }
 
-    .edge-label-bg {
-      fill: #161b22;
-      stroke: #30363d;
-      stroke-width: 1;
-      cursor: pointer;
-      pointer-events: all;
-    }
-    .edge-label-bg.yes { fill: rgba(34, 197, 94, 0.2); stroke: rgba(34, 197, 94, 0.65); }
-    .edge-label-bg.no { fill: rgba(239, 68, 68, 0.2); stroke: rgba(239, 68, 68, 0.65); }
-    .edge-label-bg.selected { stroke: var(--accent-blue); stroke-width: 2; }
-    .edge-label-text {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      font-weight: 700;
-      fill: #e6edf3;
-      text-anchor: middle;
-      dominant-baseline: central;
-      pointer-events: all;
-      cursor: pointer;
-    }
-
-    .nodes-layer {
+    /* Nodes */
+    .node {
       position: absolute;
-      left: 0;
-      top: 0;
-      z-index: 5;
-      pointer-events: none;
-    }
-
-    .canvas-hint {
-      position: absolute;
-      bottom: 12px;
-      left: 12px;
-      padding: 6px 10px;
-      border-radius: var(--radius-sm);
-      background-color: rgba(22, 27, 34, 0.88);
-      border: 1px solid var(--border);
-      color: var(--text-secondary);
-      font-size: 11px;
-      pointer-events: none;
-      backdrop-filter: blur(6px);
-      z-index: 15;
-    }
-
-    /* ============================
-       AKIŞ DÜĞÜMLERİ
-       ============================ */
-    .flow-node {
-      position: absolute;
-      width: 220px;
-      background-color: var(--bg-panel);
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-node);
-      pointer-events: all;
+      width: 185px;
+      background: var(--node-bg);
+      border: 1.5px solid #334155;
+      border-radius: 10px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
       cursor: grab;
-      user-select: none;
-      transition: border-color 0.15s, box-shadow 0.15s;
+      touch-action: none;
     }
-    .flow-node:active { cursor: grabbing; }
-    .flow-node.selected {
-      border-color: var(--accent-blue);
-      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25), var(--shadow-node);
-    }
-    .flow-node.active-sim {
-      border-color: var(--accent-green);
-      box-shadow: 0 0 0 3px var(--accent-green-glow), 0 0 22px rgba(34, 197, 94, 0.25);
-    }
-    .flow-node.active-sim-amber {
-      border-color: var(--accent-amber);
-      box-shadow: 0 0 0 3px var(--accent-amber-glow), 0 0 22px rgba(245, 158, 11, 0.25);
-    }
-    .flow-node.connect-target-hint {
-      border-style: dashed;
-      border-color: var(--accent-amber);
-    }
-
+    .node:active { cursor: grabbing; }
+    .node.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35); }
+    .node.active-path { border-color: var(--green); box-shadow: 0 0 12px rgba(16, 185, 129, 0.45); }
     .node-header {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 10px;
-      border-bottom: 1px solid var(--border);
-      border-radius: 8px 8px 0 0;
-      font-size: 10.5px;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-    }
-    .node-start .node-header { background: rgba(34, 197, 94, 0.14); color: #86efac; }
-    .node-decision .node-header { background: rgba(245, 158, 11, 0.14); color: #fcd34d; }
-    .node-action .node-header { background: rgba(59, 130, 246, 0.14); color: #93c5fd; }
-    .node-subflow .node-header { background: rgba(20, 184, 166, 0.16); color: #5eead4; }
-    .node-end .node-header { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; }
-    .node-subflow { border-style: dashed; }
-
-    .node-body {
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .node-title {
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-primary);
-      line-height: 1.3;
-    }
-    .node-summary {
-      font-family: var(--font-mono);
       font-size: 10px;
-      color: var(--text-secondary);
-      background-color: rgba(13, 17, 23, 0.72);
-      border: 1px solid rgba(48, 54, 61, 0.8);
-      border-radius: 5px;
-      padding: 4px 6px;
-      word-break: break-word;
-      line-height: 1.35;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 8px 8px 0 0;
+      letter-spacing: 0.4px;
     }
+    .type-start .node-header { background: #064e3b; color: #6ee7b7; }
+    .type-decision .node-header { background: #78350f; color: #fcd34d; }
+    .type-action .node-header { background: #1e3a8a; color: #93c5fd; }
+    .type-subflow .node-header { background: #4c1d95; color: #ddd6fe; }
+    .type-end .node-header { background: #7f1d1d; color: #fca5a5; }
+    .node-body { padding: 8px; font-size: 12px; }
+    .node-title { font-weight: 600; margin-bottom: 4px; word-break: break-word; }
+    .node-meta { font-size: 10px; color: var(--muted); word-break: break-word; }
 
-    /* Bağlantı Portları: LR vs TB */
+    /* Ports */
     .port {
       position: absolute;
-      width: 13px;
-      height: 13px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
-      background-color: var(--bg-elevated);
-      border: 2px solid #6e7681;
-      z-index: 10;
+      background: #94a3b8;
+      border: 2px solid var(--bg);
       cursor: crosshair;
-      transition: border-color 0.12s, background-color 0.12s, transform 0.12s;
+      z-index: 5;
     }
-    .port:hover { border-color: var(--accent-amber); background-color: var(--accent-amber); }
+    .port:hover { background: var(--accent); transform: scale(1.2); }
 
-    /* Soldan Sağa (LR) */
-    .dir-LR .port-in  { left: -7px; top: 50%; transform: translateY(-50%); }
-    .dir-LR .port-in:hover { transform: translateY(-50%) scale(1.3); }
-    .dir-LR .port-out { right: -7px; top: 50%; transform: translateY(-50%); }
-    .dir-LR .port-out:hover { transform: translateY(-50%) scale(1.3); }
+    /* LR Ports */
+    .dir-lr .port-in { left: -7px; top: 50%; transform: translateY(-50%); }
+    .dir-lr .port-out { right: -7px; top: 50%; transform: translateY(-50%); }
+    /* TB Ports */
+    .dir-tb .port-in { top: -7px; left: 50%; transform: translateX(-50%); }
+    .dir-tb .port-out { bottom: -7px; left: 50%; transform: translateX(-50%); }
 
-    /* Yukarıdan Aşağı (TB) */
-    .dir-TB .port-in  { top: -7px; left: 50%; transform: translateX(-50%); }
-    .dir-TB .port-in:hover { transform: translateX(-50%) scale(1.3); }
-    .dir-TB .port-out { bottom: -7px; left: 50%; transform: translateX(-50%); }
-    .dir-TB .port-out:hover { transform: translateX(-50%) scale(1.3); }
-
-    /* ============================
-       SAĞ PANEL (Denetçi + Günlük)
-       ============================ */
-    .panel-right {
-      width: 340px;
-      background-color: var(--bg-panel);
-      border-left: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-      overflow: hidden;
-      z-index: 20;
-    }
-
-    .inspector-pane {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .rule-card {
-      background-color: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 7px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .log-pane {
-      height: 230px;
-      border-top: 1px solid var(--border);
-      background-color: var(--bg-app);
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-    }
-    .log-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 7px 12px;
-      border-bottom: 1px solid var(--border);
-      background-color: var(--bg-panel);
+    /* Log Panel */
+    .log-box {
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      padding: 6px;
+      font-family: monospace;
       font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-secondary);
-    }
-    .log-body {
-      flex: 1;
+      max-height: 150px;
       overflow-y: auto;
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-family: var(--font-mono);
-      font-size: 10.5px;
+      white-space: pre-wrap;
+      color: #cbd5e1;
+      margin-top: auto;
     }
-    .log-entry {
-      padding: 4px 8px;
-      border-radius: 5px;
-      border-left: 3px solid var(--border-strong);
-      background-color: rgba(22, 27, 34, 0.78);
-      line-height: 1.4;
-      color: var(--text-primary);
-    }
-    .log-entry.info { border-left-color: var(--accent-blue); }
-    .log-entry.true { border-left-color: var(--accent-green); background-color: rgba(34, 197, 94, 0.08); }
-    .log-entry.false { border-left-color: var(--accent-amber); background-color: rgba(245, 158, 11, 0.08); }
-    .log-entry.subflow { border-left-color: var(--accent-teal); background-color: rgba(20, 184, 166, 0.1); }
-    .log-entry.error { border-left-color: var(--accent-red); background-color: rgba(239, 68, 68, 0.12); color: #fca5a5; }
-    .log-entry.end { border-left-color: var(--accent-purple); background-color: rgba(168, 85, 247, 0.12); color: #e9d5ff; }
-
-    /* Toast */
-    .toast-container {
-      position: fixed;
-      bottom: 18px;
-      right: 360px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      z-index: 100;
-      pointer-events: none;
-    }
-    .toast {
-      padding: 9px 14px;
-      border-radius: var(--radius-md);
-      background-color: var(--bg-elevated);
-      border: 1px solid var(--border-strong);
-      color: var(--text-primary);
+    .project-item {
+      padding: 6px 8px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
       font-size: 12px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      margin-bottom: 4px;
     }
-    .toast.success { border-color: var(--accent-green); }
-    .toast.error { border-color: var(--accent-red); }
+    .project-item:hover { border-color: var(--accent); }
 
-    .hidden { display: none !important; }
-    .label { font-size: 11px; color: var(--text-secondary); font-weight: 500; margin-bottom: 3px; display: block; }
-    .muted { color: var(--text-muted); font-size: 11.5px; line-height: 1.45; }
-
-    @media (max-width: 980px) {
-      .workspace { flex-direction: column; overflow-y: auto; }
-      .panel-left, .panel-right { width: 100%; max-height: 340px; border-left: none; border-right: none; border-bottom: 1px solid var(--border); }
-      .canvas-container { min-height: 460px; }
-      .toast-container { right: 16px; left: 16px; }
+    /* Mobile Drawer Controls */
+    .mobile-toggle { display: none; }
+    @media (max-width: 900px) {
+      .mobile-toggle { display: inline-flex; }
+      .sidebar, .inspector {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        max-width: 85vw;
+        box-shadow: 0 0 24px rgba(0, 0, 0, 0.7);
+        transition: transform 0.2s ease;
+      }
+      .sidebar { left: 0; transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .inspector { right: 0; transform: translateX(100%); }
+      .inspector.open { transform: translateX(0); }
     }
   </style>
 </head>
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch((err) => {
-        console.warn('SW kaydı başarısız:', err);
-      });
-    });
-  }
-</script>
 <body>
-  <div class="app-shell">
-    <!-- ÜST ARAÇ ÇUBUĞU -->
-    <header class="toolbar">
-      <div class="toolbar-group">
-        <div class="brand">
-          <span class="brand-dot"></span>
-          <span>Argorithmic Itera</span>
-        </div>
-        <input type="text" id="projectNameInput" class="project-name-input" placeholder="Proje adı..." title="Aktif İş / Proje Adı" />
-        <span id="storageBadge" class="badge badge-ls">Yerel Bellek</span>
-      </div>
+  <div class="toolbar">
+    <button class="mobile-toggle" onclick="togglePanel('sidebar')">☰ Panel</button>
+    <span class="brand">Argorithmic Itera</span>
+    <input id="projectName" class="proj-input" value="yeni_akis" />
+    <button onclick="pickFolder()" title="Yerel klasör bağla (Chrome/Edge)">Klasör</button>
+    <button onclick="newProject()">Yeni</button>
+    <button class="primary" onclick="saveProject()">Kaydet</button>
+    <button onclick="exportJSON()">İndir</button>
+    <button onclick="document.getElementById('fileInput').click()">Yükle</button>
+    <input type="file" id="fileInput" accept=".json" style="display:none" onchange="importJSON(event)" />
 
-      <div class="toolbar-group">
-        <button class="btn" id="btnPickDir" title="Bilgisayardan proje klasörü seç">📁 Klasör Seç</button>
-        <button class="btn" id="btnNewProject" title="Yeni iş şablonu oluştur">✨ Yeni</button>
-        <button class="btn btn-primary" id="btnSaveProject" title="Aktif projeyi kaydet">💾 Kaydet</button>
-        <button class="btn" id="btnExportJson" title="JSON olarak indir">⬇️ İndir</button>
-        <button class="btn" id="btnImportJson" title="JSON dosyası yükle">⬆️ Yükle</button>
-        <input type="file" id="hiddenFileInput" accept=".json,application/json" class="hidden" />
-      </div>
+    <button id="dirBtn" onclick="toggleDirection()">⇅ TB</button>
+    <button onclick="autoLayout()">Otomatik Diz</button>
+    <button onclick="fitToScreen()">Sığdır</button>
 
-      <div class="toolbar-group">
-        <button class="btn btn-dir" id="btnToggleDir" title="Akış yönünü değiştir (Soldan Sağa / Yukarıdan Aşağı)">
-          ⇅ Yukarıdan Aşağı (TB)
-        </button>
-        <button class="btn" id="btnAutoLayout" title="Düğümleri seçili yöne göre çakışmadan hizala">
-          ⊞ Otomatik Diz
-        </button>
-        <div class="zoom-group">
-          <button class="btn" id="btnZoomOut" title="Uzaklaştır">−</button>
-          <button class="btn" id="btnZoomReset" title="Yakınlaştırmayı sıfırla (%100)"><span id="zoomLabel" class="zoom-label" style="border:none;padding:0;">100%</span></button>
-          <button class="btn" id="btnZoomIn" title="Yakınlaştır">+</button>
-        </div>
-        <button class="btn" id="btnFitScreen" title="Tüm diyagramı ekrana sığdır">⊡ Sığdır</button>
-      </div>
-
-      <div class="toolbar-group">
-        <button class="btn" id="btnConnectMode" title="Bağla Modu">🔗 Bağla</button>
-        <button class="btn btn-run" id="btnRunSim" title="Simüle et">▶ Çalıştır</button>
-        <button class="btn" id="btnResetSim" title="Simülasyon vurgularını temizle">↺ Sıfırla</button>
-      </div>
-    </header>
-
-    <!-- ANA 3 SÜTUNLU ÇALIŞMA ALANI -->
-    <main class="workspace">
-      <!-- SOL PANEL -->
-      <aside class="panel-left">
-        <div class="panel-tabs">
-          <button class="panel-tab active" data-tab="params">Parametre &amp; Araç</button>
-          <button class="panel-tab" data-tab="projects">Projeler (<span id="projectCount">0</span>)</button>
-        </div>
-
-        <div class="panel-body" id="tab-params">
-          <div class="section-card">
-            <div class="section-title"><span>Düğüm Araç Kutusu</span></div>
-            <div class="toolbox-grid">
-              <button class="tool-btn" data-add-node="start">
-                <span class="dot" style="background: var(--accent-green);"></span>
-                <span>Başlangıç</span>
-              </button>
-              <button class="tool-btn" data-add-node="decision">
-                <span class="dot" style="background: var(--accent-amber);"></span>
-                <span>Karar / Kural</span>
-              </button>
-              <button class="tool-btn" data-add-node="action">
-                <span class="dot" style="background: var(--accent-blue);"></span>
-                <span>İşlem / Aksiyon</span>
-              </button>
-              <button class="tool-btn" data-add-node="end">
-                <span class="dot" style="background: var(--accent-purple);"></span>
-                <span>Bitiş</span>
-              </button>
-              <button class="tool-btn span-2" data-add-node="subflow">
-                <span class="dot" style="background: var(--accent-teal);"></span>
-                <span>Alt Akış (Subflow .json)</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="section-card">
-            <div class="section-title">
-              <span>İş Bazlı Parametre Havuzu</span>
-              <span id="paramCount" style="color: var(--text-muted);">0</span>
-            </div>
-
-            <div class="param-form">
-              <input type="text" id="newParamName" class="input" placeholder="Parametre adı (örn: veri_yolu)" />
-              <div class="form-row">
-                <select id="newParamType" class="select" style="width: 48%;">
-                  <option value="number">Sayı (number)</option>
-                  <option value="string">Metin (string)</option>
-                  <option value="boolean">Mantıksal (bool)</option>
-                </select>
-                <input type="text" id="newParamValue" class="input" placeholder="Değer" style="width: 52%;" />
-              </div>
-              <button class="btn btn-sm btn-primary" id="btnAddParam">+ Parametre Ekle</button>
-            </div>
-
-            <div id="paramList" class="param-list"></div>
-          </div>
-        </div>
-
-        <div class="panel-body hidden" id="tab-projects">
-          <div id="fsApiWarning" class="info-banner hidden">
-            Bu tarayıcı doğrudan klasör erişimini desteklemiyor. Projeler <strong>localStorage</strong> üzerinde tutulur.
-          </div>
-          <div class="section-card">
-            <div class="section-title">
-              <span id="projectListTitle">Kayıtlı Projeler</span>
-              <button class="btn btn-sm" id="btnRefreshProjects">↻ Yenile</button>
-            </div>
-            <div id="selectedFolderName" class="muted" style="font-family: var(--font-mono); font-size: 10.5px;"></div>
-            <div id="projectList" class="project-list"></div>
-          </div>
-        </div>
-      </aside>
-
-      <!-- ORTA ALAN: SONSUZ TUVAL -->
-      <section class="canvas-container dir-TB" id="canvasContainer">
-        <div class="viewport-transform" id="viewportTransform">
-          <svg class="edges-layer" id="edgesSvg">
-            <defs>
-              <marker id="arrowDefault" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-                <path d="M0,0 L0,6 L9,3 z" fill="#6b7280" />
-              </marker>
-              <marker id="arrowSelected" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-                <path d="M0,0 L0,6 L9,3 z" fill="#3b82f6" />
-              </marker>
-              <marker id="arrowActive" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-                <path d="M0,0 L0,6 L9,3 z" fill="#22c55e" />
-              </marker>
-            </defs>
-            <g id="edgesGroup"></g>
-            <path id="tempEdgePath" class="edge-path hidden" style="stroke: #f59e0b; stroke-dasharray: 6 4; pointer-events: none;" />
-          </svg>
-          <div class="nodes-layer" id="nodesLayer"></div>
-        </div>
-
-        <div class="canvas-hint">
-          Kaydır: Boş alana basılı tutup sürükle · Yakınlaştır: Fare tekerleği · Alt Akış (Subflow): Çift tıklayarak aç
-        </div>
-      </section>
-
-      <!-- SAĞ PANEL -->
-      <aside class="panel-right">
-        <div class="inspector-pane" id="inspectorPane"></div>
-        <div class="log-pane">
-          <div class="log-header">
-            <span>Simülasyon Günlüğü</span>
-            <button class="btn btn-sm" id="btnClearLog" style="padding: 2px 6px;">Temizle</button>
-          </div>
-          <div class="log-body" id="logBody">
-            <div class="log-entry info">Hazır. "Çalıştır" butonuna basarak aktif parametrelerle simülasyonu başlatın.</div>
-          </div>
-        </div>
-      </aside>
-    </main>
+    <span class="spacer"></span>
+    <button id="connectBtn" onclick="toggleConnectMode()">Bağla</button>
+    <button class="run" onclick="runSimulation()">▶ Çalıştır</button>
+    <button onclick="clearHighlights()">Sıfırla</button>
+    <button class="mobile-toggle" onclick="togglePanel('inspector')">⚙ Özellik</button>
   </div>
 
-  <div class="toast-container" id="toastContainer"></div>
+  <div class="workspace">
+    <!-- Left Sidebar -->
+    <div id="sidebar" class="sidebar">
+      <div class="tabs">
+        <button id="tabBtnParams" class="tab active" onclick="switchTab('params')">Araç & Parametre</button>
+        <button id="tabBtnProjects" class="tab" onclick="switchTab('projects')">Projeler</button>
+      </div>
+
+      <div id="tabParams">
+        <div class="section-title">Düğüm Ekle</div>
+        <div class="node-palette">
+          <button onclick="addNode('start')">▶ Başlangıç</button>
+          <button onclick="addNode('decision')">◆ Karar</button>
+          <button onclick="addNode('action')">⚡ İşlem</button>
+          <button onclick="addNode('end')">■ Bitiş</button>
+          <button style="grid-column: span 2;" onclick="addNode('subflow')">⧉ Alt Akış (Subflow)</button>
+        </div>
+
+        <div class="section-title" style="margin-top:12px;">Parametre Havuzu</div>
+        <div class="param-row">
+          <input id="newParamName" class="field" placeholder="Parametre adı" />
+          <div class="row-inline">
+            <select id="newParamType" class="field">
+              <option value="string">string</option>
+              <option value="number">number</option>
+              <option value="boolean">boolean</option>
+            </select>
+            <input id="newParamVal" class="field" placeholder="Değer" />
+          </div>
+          <button class="primary" onclick="addParameter()">+ Ekle</button>
+        </div>
+        <div id="paramsList"></div>
+      </div>
+
+      <div id="tabProjects" style="display:none;">
+        <div class="section-title">Kayıtlı Projeler</div>
+        <div id="projectsList"></div>
+      </div>
+    </div>
+
+    <!-- Center Canvas -->
+    <div id="canvasWrap" class="canvas-wrap dir-tb">
+      <div id="viewport">
+        <svg id="edges-svg"></svg>
+        <div id="nodesLayer"></div>
+      </div>
+    </div>
+
+    <!-- Right Inspector -->
+    <div id="inspector" class="inspector">
+      <div class="section-title">Özellik Denetçisi</div>
+      <div id="inspectorBody" style="font-size:12px; color:var(--muted);">
+        Düzenlemek için bir düğüme veya bağlantıya dokunun.
+      </div>
+      <div class="section-title" style="margin-top:10px;">Simülasyon Günlüğü</div>
+      <div id="logBox" class="log-box">Hazır.</div>
+    </div>
+  </div>
 
   <script>
-    (() => {
-      'use strict';
+    // ---------- State ----------
+    let dirHandle = null;
+    let direction = 'TB'; // 'TB' or 'LR'
+    let connectMode = false;
+    let connectFromId = null;
 
-      /* =======================================================
-         1. SABİTLER & VARSAYILAN ÖRNEK PROJE
-         ======================================================= */
-      const LS_PREFIX = 'akis_kural_motoru_proj_';
-      const MAX_SIM_STEPS = 100;
-      const MAX_SUBFLOW_DEPTH = 6;
-      const NODE_WIDTH = 220;
+    let selectedNodeId = null;
+    let selectedEdgeIndex = null;
 
-      const NODE_META = {
-        start:    { label: 'Başlangıç',       icon: '▶' },
-        decision: { label: 'Karar / Kural',   icon: '◆' },
-        action:   { label: 'İşlem / Aksiyon', icon: '⚡' },
-        subflow:  { label: 'Alt Akış',        icon: '⧉' },
-        end:      { label: 'Bitiş',           icon: '■' }
-      };
+    let state = {
+      projectName: 'yeni_akis',
+      parameters: {},
+      nodes: [
+        { id: 'n1', type: 'start', title: 'Başlangıç', x: 180, y: 60, rules: [], actions: [] },
+        { id: 'n2', type: 'end', title: 'Bitiş', x: 180, y: 220, rules: [], actions: [] }
+      ],
+      edges: [
+        { from: 'n1', to: 'n2', label: '' }
+      ]
+    };
 
-      function createDefaultProject() {
-        return {
-          projectName: 'veri_cekme_akisi',
-          direction: 'TB',
-          parameters: {
-            veri_yolu:     { type: 'string',  value: 'pykap' },
-            veri_cekildi:  { type: 'boolean', value: false },
-            tms29_durum:   { type: 'string',  value: 'nominal' },
-            sinyal_sonucu: { type: 'string',  value: 'beklemede' },
-            db_yazildi:    { type: 'boolean', value: false },
-            paket_hazir:   { type: 'boolean', value: false }
-          },
-          nodes: [
-            { id: 'n1', type: 'start',    title: 'Veri Motoru Açıldı', x: 340, y: 30,  rules: [], actions: [] },
-            { id: 'n2', type: 'decision', title: 'KAP Manuel mi?',     x: 340, y: 150, logic: 'AND', rules: [{ param: 'veri_yolu', op: '==', val: 'kap_manuel' }], actions: [] },
-            { id: 'n3', type: 'decision', title: 'KAP Otomatik mi?',   x: 500, y: 290, logic: 'AND', rules: [{ param: 'veri_yolu', op: '==', val: 'kap_otomatik' }], actions: [] },
-            { id: 'n4', type: 'action',   title: 'Veri Havuzu (KAP Manuel)',   x: 160, y: 290, rules: [], actions: [{ param: 'veri_cekildi', val: 'true', log: 'KAP Manuel ile veri havuza alındı.' }] },
-            { id: 'n5', type: 'action',   title: 'Veri Havuzu (KAP Otomatik)', x: 360, y: 440, rules: [], actions: [{ param: 'veri_cekildi', val: 'true', log: 'KAP Otomatik ile veri havuza alındı.' }] },
-            { id: 'n6', type: 'action',   title: 'Veri Havuzu (PyKAP)',        x: 640, y: 440, rules: [], actions: [{ param: 'veri_cekildi', val: 'true', log: 'PyKAP üzerinden veri havuza alındı.' }] },
-            { id: 'n7', type: 'action',   title: 'TMS 29 Kanıt Robotu',        x: 340, y: 590, rules: [], actions: [{ param: 'tms29_durum', val: 'nominal', log: 'TMS 29 robotu çalıştı.' }] },
-            { id: 'n8', type: 'decision', title: 'Kanıt Zayıf mı?',            x: 340, y: 730, logic: 'AND', rules: [{ param: 'tms29_durum', op: '==', val: 'kanit_zayif' }], actions: [] },
-            { id: 'n9', type: 'subflow',  title: 'Sinyal Motoru (Alt Akış)',   x: 340, y: 880, targetFile: 'sinyal_motoru.json', rules: [], actions: [] },
-            { id: 'n10', type: 'action',  title: 'Veritabanına Kaydet',        x: 340, y: 1020, rules: [], actions: [{ param: 'db_yazildi', val: 'true', log: 'Veriler veritabanına yazıldı.' }] },
-            { id: 'n11', type: 'action',  title: 'Veri Paketi Oluştur',        x: 340, y: 1160, rules: [], actions: [{ param: 'paket_hazir', val: 'true', log: 'Veri paketi oluşturuldu.' }] },
-            { id: 'n12', type: 'end',     title: 'Dışa Aktarıldı',             x: 340, y: 1300, rules: [], actions: [] }
-          ],
-          edges: [
-            { id: 'e1',  from: 'n1',  to: 'n2',  label: '' },
-            { id: 'e2',  from: 'n2',  to: 'n4',  label: 'EVET' },
-            { id: 'e3',  from: 'n2',  to: 'n3',  label: 'HAYIR' },
-            { id: 'e4',  from: 'n3',  to: 'n5',  label: 'EVET' },
-            { id: 'e5',  from: 'n3',  to: 'n6',  label: 'HAYIR' },
-            { id: 'e6',  from: 'n4',  to: 'n7',  label: '' },
-            { id: 'e7',  from: 'n5',  to: 'n7',  label: '' },
-            { id: 'e8',  from: 'n6',  to: 'n7',  label: '' },
-            { id: 'e9',  from: 'n7',  to: 'n8',  label: '' },
-            { id: 'e10', from: 'n8',  to: 'n9',  label: 'HAYIR' },
-            { id: 'e11', from: 'n8',  to: 'n9',  label: 'EVET' },
-            { id: 'e12', from: 'n9',  to: 'n10', label: '' },
-            { id: 'e13', from: 'n10', to: 'n11', label: '' },
-            { id: 'e14', from: 'n11', to: 'n12', label: '' }
-          ]
-        };
+    // Pan & Zoom State
+    let panX = 0, panY = 0, scale = 1;
+    let isPanning = false, dragNodeId = null;
+    let startX = 0, startY = 0, origX = 0, origY = 0;
+    let activePointers = new Map();
+    let lastPinchDist = null;
+
+    const STORAGE_PREFIX = 'arg_itera_proj_';
+
+    // ---------- UI Helpers ----------
+    function togglePanel(id) {
+      document.getElementById(id).classList.toggle('open');
+    }
+    function switchTab(tab) {
+      document.getElementById('tabParams').style.display = tab === 'params' ? 'block' : 'none';
+      document.getElementById('tabProjects').style.display = tab === 'projects' ? 'block' : 'none';
+      document.getElementById('tabBtnParams').classList.toggle('active', tab === 'params');
+      document.getElementById('tabBtnProjects').classList.toggle('active', tab === 'projects');
+      if (tab === 'projects') refreshProjectsList();
+    }
+    function log(msg) {
+      const box = document.getElementById('logBox');
+      box.textContent += '\n' + msg;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // ---------- Transform (Pan & Zoom) ----------
+    function applyTransform() {
+      document.getElementById('viewport').style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+    }
+    function fitToScreen() {
+      if (!state.nodes.length) return;
+      const wrap = document.getElementById('canvasWrap').getBoundingClientRect();
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      state.nodes.forEach(n => {
+        minX = Math.min(minX, n.x);
+        minY = Math.min(minY, n.y);
+        maxX = Math.max(maxX, n.x + 190);
+        maxY = Math.max(maxY, n.y + 90);
+      });
+      const w = Math.max(1, maxX - minX);
+      const h = Math.max(1, maxY - minY);
+      scale = Math.min(1.2, Math.max(0.25, Math.min((wrap.width - 40) / w, (wrap.height - 40) / h)));
+      panX = (wrap.width - w * scale) / 2 - minX * scale;
+      panY = (wrap.height - h * scale) / 2 - minY * scale;
+      applyTransform();
+    }
+
+    // ---------- Pointer Events (Desktop + iPhone Touch) ----------
+    const canvasWrap = document.getElementById('canvasWrap');
+
+    canvasWrap.addEventListener('pointerdown', (e) => {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2) {
+        isPanning = false;
+        dragNodeId = null;
+        const pts = Array.from(activePointers.values());
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        return;
       }
 
-      function createSampleSubflow() {
-        return {
-          projectName: 'sinyal_motoru',
-          direction: 'TB',
-          parameters: {
-            tms29_durum:   { type: 'string', value: 'nominal' },
-            sinyal_sonucu: { type: 'string', value: 'beklemede' }
-          },
-          nodes: [
-            { id: 'sf1', type: 'start',    title: 'Sinyal Motoru Giriş', x: 180, y: 40,  rules: [], actions: [] },
-            { id: 'sf2', type: 'decision', title: 'TMS29 Nominal mi?',   x: 180, y: 170, logic: 'AND', rules: [{ param: 'tms29_durum', op: '==', val: 'nominal' }], actions: [] },
-            { id: 'sf3', type: 'action',   title: 'Güçlü Sinyal Üret',   x: 40,  y: 320, rules: [], actions: [{ param: 'sinyal_sonucu', val: 'GUCLU_AL', log: 'Alt akış: Güçlü sinyal üretildi.' }] },
-            { id: 'sf4', type: 'action',   title: 'Temkinli Sinyal',     x: 320, y: 320, rules: [], actions: [{ param: 'sinyal_sonucu', val: 'TEMKINLI_IZLE', log: 'Alt akış: Temkinli sinyal üretildi.' }] },
-            { id: 'sf5', type: 'end',      title: 'Sinyal Çıktısı',      x: 180, y: 470, rules: [], actions: [] }
-          ],
-          edges: [
-            { id: 'sfe1', from: 'sf1', to: 'sf2', label: '' },
-            { id: 'sfe2', from: 'sf2', to: 'sf3', label: 'EVET' },
-            { id: 'sfe3', from: 'sf2', to: 'sf4', label: 'HAYIR' },
-            { id: 'sfe4', from: 'sf3', to: 'sf5', label: '' },
-            { id: 'sfe5', from: 'sf4', to: 'sf5', label: '' }
-          ]
-        };
+      const nodeEl = e.target.closest('.node');
+      if (nodeEl && !e.target.classList.contains('port')) {
+        const id = nodeEl.dataset.id;
+        if (connectMode) {
+          handleConnectClick(id);
+          return;
+        }
+        dragNodeId = id;
+        const node = state.nodes.find(n => n.id === id);
+        startX = e.clientX;
+        startY = e.clientY;
+        origX = node.x;
+        origY = node.y;
+        selectNode(id);
+        canvasWrap.setPointerCapture(e.pointerId);
+        return;
       }
 
-      /* =======================================================
-         2. STATE (PAN, ZOOM, YÖN, KLASÖR)
-         ======================================================= */
-      let state = createDefaultProject();
-      let flowDir = 'TB'; // 'TB' (Yukarıdan Aşağı) | 'LR' (Soldan Sağa)
-      let panX = 40;
-      let panY = 20;
-      let zoom = 0.85;
+      if (e.target === canvasWrap || e.target.id === 'viewport' || e.target.id === 'edges-svg') {
+        isPanning = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        origX = panX;
+        origY = panY;
+        canvasWrap.setPointerCapture(e.pointerId);
+      }
+    });
 
-      let selectedNodeId = null;
-      let selectedEdgeId = null;
-      let directoryHandle = null;
-      const fsSupported = typeof window.showDirectoryPicker === 'function';
-
-      let isPanning = false;
-      let panStart = { x: 0, y: 0, panX: 0, panY: 0 };
-      let dragNodeInfo = null;
-      let isDraggingPort = false;
-      let connectMode = false;
-      let connectSourceId = null;
-
-      const activeSimNodes = new Set();
-      const activeSimEdges = new Set();
-
-      /* =======================================================
-         3. DOM REFERANSLARI
-         ======================================================= */
-      const projectNameInput = document.getElementById('projectNameInput');
-      const storageBadge = document.getElementById('storageBadge');
-      const canvasContainer = document.getElementById('canvasContainer');
-      const viewportTransform = document.getElementById('viewportTransform');
-      const nodesLayer = document.getElementById('nodesLayer');
-      const edgesGroup = document.getElementById('edgesGroup');
-      const tempEdgePath = document.getElementById('tempEdgePath');
-      const zoomLabel = document.getElementById('zoomLabel');
-      const btnToggleDir = document.getElementById('btnToggleDir');
-      const btnConnectMode = document.getElementById('btnConnectMode');
-      const paramListEl = document.getElementById('paramList');
-      const paramCountEl = document.getElementById('paramCount');
-      const projectListEl = document.getElementById('projectList');
-      const projectCountEl = document.getElementById('projectCount');
-      const projectListTitle = document.getElementById('projectListTitle');
-      const selectedFolderName = document.getElementById('selectedFolderName');
-      const fsApiWarning = document.getElementById('fsApiWarning');
-      const inspectorPane = document.getElementById('inspectorPane');
-      const logBody = document.getElementById('logBody');
-      const hiddenFileInput = document.getElementById('hiddenFileInput');
-
-      /* =======================================================
-         4. YARDIMCI & NORMALİZASYON FONKSİYONLARI
-         ======================================================= */
-      function uid(prefix = 'id') {
-        return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
+    canvasWrap.addEventListener('pointermove', (e) => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist) {
+          const factor = dist / lastPinchDist;
+          scale = Math.min(2.5, Math.max(0.2, scale * factor));
+          applyTransform();
+        }
+        lastPinchDist = dist;
+        return;
       }
 
-      function sanitizeFileName(name) {
-        return (name || 'isimsiz_proje')
-          .replace(/\.json$/i, '')
-          .trim()
-          .replace(/[^\w\u00C0-\u017F-]+/g, '_')
-          .replace(/^_+|_+$/g, '') || 'isimsiz_proje';
+      if (dragNodeId) {
+        const node = state.nodes.find(n => n.id === dragNodeId);
+        if (node) {
+          node.x = Math.round(origX + (e.clientX - startX) / scale);
+          node.y = Math.round(origY + (e.clientY - startY) / scale);
+          renderNodesAndEdges();
+        }
+      } else if (isPanning) {
+        panX = origX + (e.clientX - startX);
+        panY = origY + (e.clientY - startY);
+        applyTransform();
       }
+    });
 
-      function escapeHtml(str) {
-        return String(str ?? '')
-          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      }
+    function endPointer(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinchDist = null;
+      dragNodeId = null;
+      isPanning = false;
+    }
+    canvasWrap.addEventListener('pointerup', endPointer);
+    canvasWrap.addEventListener('pointercancel', endPointer);
 
-      function showToast(msg, type = 'info') {
-        const container = document.getElementById('toastContainer');
+    canvasWrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = canvasWrap.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const delta = e.deltaY < 0 ? 1.1 : 0.9;
+      const newScale = Math.min(2.5, Math.max(0.2, scale * delta));
+      panX = mx - (mx - panX) * (newScale / scale);
+      panY = my - (my - panY) * (newScale / scale);
+      scale = newScale;
+      applyTransform();
+    }, { passive: false });
+
+    // ---------- Nodes & Edges Rendering ----------
+    function typeLabel(t) {
+      return { start: 'Başlangıç', decision: 'Karar / Kural', action: 'İşlem', subflow: 'Alt Akış', end: 'Bitiş' }[t] || t;
+    }
+
+    function renderNodesAndEdges() {
+      const layer = document.getElementById('nodesLayer');
+      layer.innerHTML = '';
+
+      state.nodes.forEach(n => {
         const el = document.createElement('div');
-        el.className = `toast ${type}`;
-        el.textContent = msg;
-        container.appendChild(el);
-        setTimeout(() => el.remove(), 3000);
-      }
+        el.className = `node type-${n.type}` + (selectedNodeId === n.id ? ' selected' : '') + (n._active ? ' active-path' : '');
+        el.dataset.id = n.id;
+        el.style.left = n.x + 'px';
+        el.style.top = n.y + 'px';
 
-      function addLog(msg, kind = 'info', depth = 0) {
-        const div = document.createElement('div');
-        div.className = `log-entry ${kind}`;
-        if (depth > 0) div.style.marginLeft = `${depth * 14}px`;
-        div.textContent = msg;
-        logBody.appendChild(div);
-        logBody.scrollTop = logBody.scrollHeight;
-      }
-
-      function clearLog() { logBody.innerHTML = ''; }
-
-      function coerceValue(raw, type) {
-        if (type === 'number') {
-          const n = Number(raw);
-          return Number.isNaN(n) ? 0 : n;
-        }
-        if (type === 'boolean') {
-          if (typeof raw === 'boolean') return raw;
-          return String(raw).trim().toLowerCase() === 'true' || raw === '1';
-        }
-        return String(raw ?? '');
-      }
-
-      // Eski veya yeni JSON şemalarını tek tip iç modele dönüştürür
-      function normalizeProject(raw) {
-        let params = [];
-        if (Array.isArray(raw.parameters)) {
-          params = raw.parameters.map(p => ({
-            name: p.name,
-            type: p.type || 'string',
-            value: coerceValue(p.value, p.type || 'string')
-          }));
-        } else if (raw.parameters && typeof raw.parameters === 'object') {
-          params = Object.entries(raw.parameters).map(([name, info]) => ({
-            name,
-            type: info.type || 'string',
-            value: coerceValue(info.value, info.type || 'string')
-          }));
+        let meta = '';
+        if (n.type === 'decision') {
+          meta = (n.rules || []).map(r => `${r.param} ${r.op} ${r.val}`).join(` ${n.logic || 'AND'} `) || 'Koşul tanımlanmadı';
+        } else if (n.type === 'action') {
+          meta = (n.actions || []).map(a => `${a.param} = ${a.val}`).join(', ') || 'Aksiyon yok';
+        } else if (n.type === 'subflow') {
+          meta = `Hedef: ${n.targetFile || 'seçilmedi'}`;
         }
 
-        const nodes = (Array.isArray(raw.nodes) ? raw.nodes : []).map(n => {
-          const rules = Array.isArray(n.rules)
-            ? n.rules.map(r => ({ param: r.param || '', op: r.op || '==', val: String(r.val ?? r.value ?? '') }))
-            : (Array.isArray(n.conditions)
-              ? n.conditions.map(c => ({ param: c.param || '', op: c.op || '==', val: String(c.value ?? c.val ?? '') }))
-              : []);
-
-          let actions = [];
-          if (Array.isArray(n.actions) && n.actions.length > 0) {
-            actions = n.actions.map(a => ({
-              param: a.param || '',
-              val: String(a.val ?? a.value ?? ''),
-              log: a.log || ''
-            }));
-          } else if (n.actionType === 'assign' && n.actionParam) {
-            actions = [{ param: n.actionParam, val: String(n.actionValue ?? ''), log: n.description || '' }];
-          } else if (n.actionValue) {
-            actions = [{ param: '', val: '', log: String(n.actionValue) }];
+        el.innerHTML = `
+          <div class="port port-in"></div>
+          <div class="node-header">${typeLabel(n.type)}</div>
+          <div class="node-body">
+            <div class="node-title">${n.title}</div>
+            ${meta ? `<div class="node-meta">${meta}</div>` : ''}
+          </div>
+          <div class="port port-out"></div>
+        `;
+        el.ondblclick = () => {
+          if (n.type === 'subflow' && n.targetFile) {
+            openProjectByName(n.targetFile.replace(/\.json$/i, ''));
           }
-
-          return {
-            id: n.id || uid('n'),
-            type: n.type || 'action',
-            title: n.title || NODE_META[n.type]?.label || 'Düğüm',
-            description: n.description || '',
-            x: Number.isFinite(n.x) ? n.x : 100,
-            y: Number.isFinite(n.y) ? n.y : 100,
-            logic: n.logic === 'OR' ? 'OR' : 'AND',
-            rules,
-            actions,
-            targetFile: n.targetFile || ''
-          };
-        });
-
-        const edges = (Array.isArray(raw.edges) ? raw.edges : []).map(e => ({
-          id: e.id || uid('e'),
-          from: e.from,
-          to: e.to,
-          label: e.label === 'DEFAULT' ? '' : (e.label || '')
-        }));
-
-        return {
-          projectName: raw.projectName || 'adsiz_proje',
-          direction: raw.direction === 'LR' ? 'LR' : 'TB',
-          parameters: params,
-          nodes,
-          edges
         };
-      }
+        layer.appendChild(el);
+      });
 
-      /* =======================================================
-         5. PAN & ZOOM VE FIT TO SCREEN
-         ======================================================= */
-      function applyTransform() {
-        viewportTransform.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
-        canvasContainer.style.backgroundPosition = `${panX}px ${panY}px`;
-        canvasContainer.style.backgroundSize = `${24 * zoom}px ${24 * zoom}px`;
-        zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
-      }
+      const svg = document.getElementById('edges-svg');
+      svg.innerHTML = '';
+      state.edges.forEach((edge, idx) => {
+        const from = state.nodes.find(n => n.id === edge.from);
+        const to = state.nodes.find(n => n.id === edge.to);
+        if (!from || !to) return;
 
-      function zoomAt(factor, clientX, clientY) {
-        const rect = canvasContainer.getBoundingClientRect();
-        const cx = clientX !== undefined ? clientX - rect.left : rect.width / 2;
-        const cy = clientY !== undefined ? clientY - rect.top : rect.height / 2;
-        const newZoom = Math.min(2.2, Math.max(0.25, zoom * factor));
-        const ratio = newZoom / zoom;
-        panX = cx - (cx - panX) * ratio;
-        panY = cy - (cy - panY) * ratio;
-        zoom = newZoom;
-        applyTransform();
-      }
-
-      function fitToScreen() {
-        if (state.nodes.length === 0) return;
-        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-        state.nodes.forEach(n => {
-          const el = nodesLayer.querySelector(`[data-node-id="${n.id}"]`);
-          const w = el ? el.offsetWidth : NODE_WIDTH;
-          const h = el ? el.offsetHeight : 100;
-          minX = Math.min(minX, n.x);
-          minY = Math.min(minY, n.y);
-          maxX = Math.max(maxX, n.x + w);
-          maxY = Math.max(maxY, n.y + h);
-        });
-        const rect = canvasContainer.getBoundingClientRect();
-        const pad = 60;
-        const bw = Math.max(100, maxX - minX + pad * 2);
-        const bh = Math.max(100, maxY - minY + pad * 2);
-        zoom = Math.min(1.25, Math.max(0.25, Math.min(rect.width / bw, rect.height / bh)));
-        panX = (rect.width - (maxX - minX) * zoom) / 2 - minX * zoom;
-        panY = (rect.height - (maxY - minY) * zoom) / 2 - minY * zoom;
-        applyTransform();
-      }
-
-      function screenToWorld(clientX, clientY) {
-        const rect = canvasContainer.getBoundingClientRect();
-        return {
-          x: (clientX - rect.left - panX) / zoom,
-          y: (clientY - rect.top - panY) / zoom
-        };
-      }
-
-      /* =======================================================
-         6. YÖN DEĞİŞTİRME & OTOMATİK KATMANLI YERLEŞİM
-         ======================================================= */
-      function setDirection(dir) {
-        flowDir = dir === 'LR' ? 'LR' : 'TB';
-        state.direction = flowDir;
-        canvasContainer.classList.toggle('dir-LR', flowDir === 'LR');
-        canvasContainer.classList.toggle('dir-TB', flowDir === 'TB');
-        btnToggleDir.textContent = flowDir === 'TB' ? '⇅ Yukarıdan Aşağı (TB)' : '⇄ Soldan Sağa (LR)';
-        renderEdges();
-      }
-
-      function autoLayout() {
-        if (state.nodes.length === 0) return;
-
-        // BFS ile katman (rank) hesapla
-        const levels = {};
-        const startNodes = state.nodes.filter(n => n.type === 'start');
-        const queue = startNodes.length ? startNodes.map(n => n.id) : [state.nodes[0].id];
-        queue.forEach(id => { levels[id] = 0; });
-
-        const visitedCount = {};
-        while (queue.length > 0) {
-          const curr = queue.shift();
-          const currLvl = levels[curr] || 0;
-          state.edges.filter(e => e.from === curr).forEach(e => {
-            if (!state.nodes.some(n => n.id === e.to)) return;
-            visitedCount[e.to] = (visitedCount[e.to] || 0) + 1;
-            if (visitedCount[e.to] > state.nodes.length * 2) return;
-            if (levels[e.to] === undefined || levels[e.to] < currLvl + 1) {
-              levels[e.to] = currLvl + 1;
-              queue.push(e.to);
-            }
-          });
-        }
-
-        // Bağlantısız düğümleri sona koy
-        state.nodes.forEach(n => {
-          if (levels[n.id] === undefined) levels[n.id] = 0;
-        });
-
-        const groups = {};
-        state.nodes.forEach(n => {
-          const l = levels[n.id];
-          if (!groups[l]) groups[l] = [];
-          groups[l].push(n);
-        });
-
-        const sortedLevels = Object.keys(groups).map(Number).sort((a, b) => a - b);
-        if (flowDir === 'TB') {
-          const gapX = 270;
-          const gapY = 145;
-          sortedLevels.forEach((lvl, li) => {
-            const arr = groups[lvl];
-            const totalW = (arr.length - 1) * gapX;
-            arr.forEach((node, idx) => {
-              node.x = Math.round(420 - totalW / 2 + idx * gapX);
-              node.y = 40 + li * gapY;
-            });
-          });
+        let x1, y1, x2, y2, d;
+        if (direction === 'TB') {
+          x1 = from.x + 92; y1 = from.y + 72;
+          x2 = to.x + 92; y2 = to.y;
+          const cy = (y1 + y2) / 2;
+          d = `M ${x1} ${y1} C ${x1} ${cy}, ${x2} ${cy}, ${x2} ${y2}`;
         } else {
-          const gapX = 290;
-          const gapY = 140;
-          sortedLevels.forEach((lvl, li) => {
-            const arr = groups[lvl];
-            const totalH = (arr.length - 1) * gapY;
-            arr.forEach((node, idx) => {
-              node.x = 50 + li * gapX;
-              node.y = Math.round(280 - totalH / 2 + idx * gapY);
-            });
-          });
+          x1 = from.x + 185; y1 = from.y + 36;
+          x2 = to.x; y2 = to.y + 36;
+          const cx = (x1 + x2) / 2;
+          d = `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`;
         }
 
-        renderAll();
-        fitToScreen();
-        showToast(`Düğümler "${flowDir === 'TB' ? 'Yukarıdan Aşağı' : 'Soldan Sağa'}" olarak hizalandı.`, 'success');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('class', 'edge-line' + (edge._active ? ' active-path' : '') + (selectedEdgeIndex === idx ? ' selected' : ''));
+        path.style.pointerEvents = 'stroke';
+        path.onclick = (ev) => { ev.stopPropagation(); selectEdge(idx); };
+        svg.appendChild(path);
+
+        if (edge.label) {
+          const tx = (x1 + x2) / 2;
+          const ty = (y1 + y2) / 2 - 4;
+          const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          text.setAttribute('x', tx);
+          text.setAttribute('y', ty);
+          text.setAttribute('fill', '#e2e8f0');
+          text.setAttribute('font-size', '11');
+          text.setAttribute('font-weight', 'bold');
+          text.setAttribute('text-anchor', 'middle');
+          text.textContent = edge.label;
+          svg.appendChild(text);
+        }
+      });
+    }
+
+    // ---------- Actions ----------
+    function toggleDirection() {
+      direction = direction === 'TB' ? 'LR' : 'TB';
+      document.getElementById('dirBtn').textContent = direction === 'TB' ? '⇅ TB' : '⇄ LR';
+      const wrap = document.getElementById('canvasWrap');
+      wrap.classList.toggle('dir-tb', direction === 'TB');
+      wrap.classList.toggle('dir-lr', direction === 'LR');
+      renderNodesAndEdges();
+    }
+
+    function autoLayout() {
+      const levels = {};
+      const inDegree = {};
+      state.nodes.forEach(n => { inDegree[n.id] = 0; });
+      state.edges.forEach(e => { if (inDegree[e.to] !== undefined) inDegree[e.to]++; });
+      const queue = state.nodes.filter(n => inDegree[n.id] === 0).map(n => ({ id: n.id, lvl: 0 }));
+      const visited = new Set();
+      while (queue.length) {
+        const { id, lvl } = queue.shift();
+        if (visited.has(id)) continue;
+        visited.add(id);
+        levels[lvl] = levels[lvl] || [];
+        levels[lvl].push(id);
+        state.edges.filter(e => e.from === id).forEach(e => queue.push({ id: e.to, lvl: lvl + 1 }));
       }
-
-      /* =======================================================
-         7. KURAL MOTORU & SUBFLOW DESTEKLİ SİMÜLASYON
-         ======================================================= */
-      function resolveOperand(rawVal, runtimeParams) {
-        const t = String(rawVal ?? '').trim();
-        if (Object.prototype.hasOwnProperty.call(runtimeParams, t)) return runtimeParams[t].value;
-        if (t.toLowerCase() === 'true') return true;
-        if (t.toLowerCase() === 'false') return false;
-        if (t !== '' && !Number.isNaN(Number(t))) return Number(t);
-        return t;
-      }
-
-      function evalCondition(rule, runtimeParams) {
-        const left = runtimeParams[rule.param]?.value;
-        const right = resolveOperand(rule.val, runtimeParams);
-        let result = false;
-        switch (rule.op) {
-          case '==': result = String(left) === String(right) || left === right; break;
-          case '!=': result = String(left) !== String(right) && left !== right; break;
-          case '>':  result = Number(left) > Number(right); break;
-          case '>=': result = Number(left) >= Number(right); break;
-          case '<':  result = Number(left) < Number(right); break;
-          case '<=': result = Number(left) <= Number(right); break;
-          default:   result = false;
+      state.nodes.forEach(n => {
+        if (!visited.has(n.id)) {
+          levels[0] = levels[0] || [];
+          levels[0].push(n.id);
         }
-        return { result, detail: `${rule.param}(${left}) ${rule.op} ${rule.val} → ${result ? 'DOĞRU' : 'YANLIŞ'}` };
-      }
-
-      async function loadProjectDataByFile(fileName) {
-        const clean = sanitizeFileName(fileName);
-        if (directoryHandle) {
-          try {
-            const targetName = clean + '.json';
-            const fh = await directoryHandle.getFileHandle(targetName);
-            const file = await fh.getFile();
-            return normalizeProject(JSON.parse(await file.text()));
-          } catch (_) { /* localStorage fallback */ }
-        }
-        const raw = localStorage.getItem(LS_PREFIX + clean);
-        if (raw) {
-          return normalizeProject(JSON.parse(raw));
-        }
-        return null;
-      }
-
-      async function executeFlow(project, runtimeParams, depth = 0, highlight = false) {
-        if (depth > MAX_SUBFLOW_DEPTH) {
-          addLog(`DURDURULDU: Alt akış (Subflow) derinlik sınırı (${MAX_SUBFLOW_DEPTH}) aşıldı.`, 'error', depth);
-          return;
-        }
-        const startNode = project.nodes.find(n => n.type === 'start');
-        if (!startNode) {
-          addLog(`HATA: "${project.projectName}" içinde Başlangıç düğümü yok.`, 'error', depth);
-          return;
-        }
-
-        let current = startNode;
-        let steps = 0;
-
-        while (current) {
-          steps++;
-          if (steps > MAX_SIM_STEPS) {
-            addLog(`DURDURULDU: Maksimum adım sınırı (${MAX_SIM_STEPS}) aşıldı!`, 'error', depth);
-            break;
-          }
-          if (highlight) activeSimNodes.add(current.id);
-
-          if (current.type === 'start') {
-            addLog(`[${project.projectName}] Başlangıç: ${current.title}`, 'info', depth);
-            const edge = project.edges.find(e => e.from === current.id);
-            if (!edge) break;
-            if (highlight) activeSimEdges.add(edge.id);
-            current = project.nodes.find(n => n.id === edge.to);
-          } else if (current.type === 'decision') {
-            const rules = current.rules || [];
-            let passed = true;
-            let details = ['Koşul yok (DOĞRU)'];
-            if (rules.length > 0) {
-              const res = rules.map(r => evalCondition(r, runtimeParams));
-              details = res.map(r => r.detail);
-              passed = current.logic === 'OR' ? res.some(r => r.result) : res.every(r => r.result);
-            }
-            addLog(
-              `Karar "${current.title}" → ${passed ? 'EVET' : 'HAYIR'} | ${details.join(' ; ')}`,
-              passed ? 'true' : 'false',
-              depth
-            );
-            const outs = project.edges.filter(e => e.from === current.id);
-            const want = passed ? 'EVET' : 'HAYIR';
-            const edge = outs.find(e => e.label === want) || outs.find(e => !e.label);
-            if (!edge) {
-              addLog(`"${want}" dalına bağlı ok bulunamadı.`, 'false', depth);
-              break;
-            }
-            if (highlight) activeSimEdges.add(edge.id);
-            current = project.nodes.find(n => n.id === edge.to);
-          } else if (current.type === 'action') {
-            if (current.actions && current.actions.length > 0) {
-              current.actions.forEach(a => {
-                if (a.param && runtimeParams[a.param]) {
-                  const oldV = runtimeParams[a.param].value;
-                  const newV = coerceValue(resolveOperand(a.val, runtimeParams), runtimeParams[a.param].type);
-                  runtimeParams[a.param].value = newV;
-                  addLog(`Aksiyon "${current.title}": ${a.param} (${oldV} → ${newV})`, 'true', depth);
-                }
-                if (a.log) addLog(`↳ ${a.log}`, 'info', depth);
-              });
-            } else {
-              addLog(`Aksiyon "${current.title}" çalıştı.`, 'info', depth);
-            }
-            const edge = project.edges.find(e => e.from === current.id);
-            if (!edge) break;
-            if (highlight) activeSimEdges.add(edge.id);
-            current = project.nodes.find(n => n.id === edge.to);
-          } else if (current.type === 'subflow') {
-            const targetFile = current.targetFile || '';
-            addLog(`⧉ Alt Akışa Giriliyor: "${current.title}" (${targetFile || 'dosya belirtilmedi'})`, 'subflow', depth);
-            if (targetFile) {
-              const subProj = await loadProjectDataByFile(targetFile);
-              if (subProj) {
-                await executeFlow(subProj, runtimeParams, depth + 1, false);
-                addLog(`⧉ Alt Akış Tamamlandı: "${targetFile}"`, 'subflow', depth);
-              } else {
-                addLog(`Uyarı: "${targetFile}" klasörde veya yerel bellekte bulunamadı. Adım atlandı.`, 'false', depth);
-              }
-            }
-            const edge = project.edges.find(e => e.from === current.id);
-            if (!edge) break;
-            if (highlight) activeSimEdges.add(edge.id);
-            current = project.nodes.find(n => n.id === edge.to);
-          } else if (current.type === 'end') {
-            const snapshot = Object.fromEntries(Object.entries(runtimeParams).map(([k, v]) => [k, v.value]));
-            addLog(`Bitiş "${current.title}" | Son Parametreler: ${JSON.stringify(snapshot)}`, 'end', depth);
-            break;
-          }
-        }
-      }
-
-      async function runSimulation() {
-        activeSimNodes.clear();
-        activeSimEdges.clear();
-        clearLog();
-
-        const runtimeParams = {};
-        state.parameters.forEach(p => {
-          runtimeParams[p.name] = { type: p.type, value: coerceValue(p.value, p.type) };
-        });
-
-        await executeFlow(state, runtimeParams, 0, true);
-        renderAll();
-        showToast('Simülasyon tamamlandı.', 'success');
-      }
-
-      /* =======================================================
-         8. RENDER (DÜĞÜMLER, OKLAR, PARAMETRELER, DENETÇİ)
-         ======================================================= */
-      function getNodeSummary(node) {
-        if (node.type === 'decision') {
-          if (!node.rules || node.rules.length === 0) return 'Koşul tanımlanmadı';
-          const sep = node.logic === 'OR' ? ' VEYA ' : ' VE ';
-          return node.rules.map(r => `${r.param} ${r.op} ${r.val}`).join(sep);
-        }
-        if (node.type === 'action') {
-          if (node.actions && node.actions.length > 0) {
-            return node.actions.map(a => a.param ? `${a.param} = ${a.val}` : (a.log || 'Aksiyon')).join(' | ');
-          }
-          return node.description || 'İşlem / Çıktı';
-        }
-        if (node.type === 'subflow') {
-          return node.targetFile ? `Hedef: ${node.targetFile}` : 'Hedef .json seçilmedi';
-        }
-        return node.description || '';
-      }
-
-      function renderNodes() {
-        nodesLayer.innerHTML = '';
-        state.nodes.forEach(node => {
-          const meta = NODE_META[node.type] || NODE_META.action;
-          const el = document.createElement('div');
-          el.className = `flow-node node-${node.type}`;
-          el.dataset.nodeId = node.id;
-          el.style.left = `${node.x}px`;
-          el.style.top = `${node.y}px`;
-
-          if (node.id === selectedNodeId) el.classList.add('selected');
-          if (activeSimNodes.has(node.id)) {
-            el.classList.add(node.type === 'decision' ? 'active-sim-amber' : 'active-sim');
-          }
-          if (connectMode && connectSourceId && connectSourceId !== node.id) {
-            el.classList.add('connect-target-hint');
-          }
-
-          const summary = getNodeSummary(node);
-          el.innerHTML = `
-            <div class="node-header">
-              <span>${meta.icon}</span>
-              <span>${meta.label}</span>
-            </div>
-            <div class="node-body">
-              <div class="node-title">${escapeHtml(node.title)}</div>
-              ${summary ? `<div class="node-summary">${escapeHtml(summary)}</div>` : ''}
-            </div>
-            ${node.type !== 'start' ? `<div class="port port-in" data-port="in" title="Giriş Portu"></div>` : ''}
-            ${node.type !== 'end' ? `<div class="port port-out" data-port="out" title="Çıkış Portu (Sürükleyerek bağlayın)"></div>` : ''}
-          `;
-
-          el.addEventListener('mousedown', (e) => {
-            if (e.target.classList.contains('port')) return;
-            e.stopPropagation();
-
-            if (connectMode) {
-              if (!connectSourceId) {
-                connectSourceId = node.id;
-                showToast(`Kaynak seçildi: "${node.title}". Hedef düğüme tıklayın.`);
-              } else if (connectSourceId !== node.id) {
-                createEdge(connectSourceId, node.id);
-                connectSourceId = null;
-              } else {
-                connectSourceId = null;
-              }
-              renderAll();
-              return;
-            }
-
-            selectedNodeId = node.id;
-            selectedEdgeId = null;
-            const worldPos = screenToWorld(e.clientX, e.clientY);
-            dragNodeInfo = {
-              id: node.id,
-              offsetX: worldPos.x - node.x,
-              offsetY: worldPos.y - node.y
-            };
-            renderAll();
-          });
-
-          // Alt Akış (Subflow) çift tıklayınca hedef dosyayı aç
-          el.addEventListener('dblclick', async (e) => {
-            e.stopPropagation();
-            if (node.type === 'subflow' && node.targetFile) {
-              const subProj = await loadProjectDataByFile(node.targetFile);
-              if (subProj) {
-                loadProjectObject(subProj);
-                showToast(`Alt akış açıldı: ${node.targetFile}`, 'success');
-              } else {
-                showToast(`"${node.targetFile}" bulunamadı.`, 'error');
-              }
-            }
-          });
-
-          const outPort = el.querySelector('.port-out');
-          if (outPort) {
-            outPort.addEventListener('mousedown', (e) => {
-              e.stopPropagation();
-              isDraggingPort = true;
-              connectSourceId = node.id;
-              tempEdgePath.classList.remove('hidden');
-            });
-          }
-
-          const inPort = el.querySelector('.port-in');
-          if (inPort) {
-            inPort.addEventListener('mouseup', (e) => {
-              e.stopPropagation();
-              if (isDraggingPort && connectSourceId && connectSourceId !== node.id) {
-                createEdge(connectSourceId, node.id);
-              }
-              isDraggingPort = false;
-              connectSourceId = null;
-              tempEdgePath.classList.add('hidden');
-              renderAll();
-            });
-          }
-
-          nodesLayer.appendChild(el);
-        });
-      }
-
-      function renderEdges() {
-        edgesGroup.innerHTML = '';
-        state.edges.forEach(edge => {
-          const fromNode = state.nodes.find(n => n.id === edge.from);
-          const toNode = state.nodes.find(n => n.id === edge.to);
-          if (!fromNode || !toNode) return;
-
-          const fromEl = nodesLayer.querySelector(`[data-node-id="${fromNode.id}"]`);
-          const toEl = nodesLayer.querySelector(`[data-node-id="${toNode.id}"]`);
-          const fw = fromEl ? fromEl.offsetWidth : NODE_WIDTH;
-          const fh = fromEl ? fromEl.offsetHeight : 88;
-          const tw = toEl ? toEl.offsetWidth : NODE_WIDTH;
-          const th = toEl ? toEl.offsetHeight : 88;
-
-          let x1, y1, x2, y2, d;
-          if (flowDir === 'LR') {
-            x1 = fromNode.x + fw; y1 = fromNode.y + fh / 2;
-            x2 = toNode.x;        y2 = toNode.y + th / 2;
-            const dx = Math.max(55, Math.abs(x2 - x1) * 0.5);
-            d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+      });
+      Object.keys(levels).forEach(lvlKey => {
+        const lvl = Number(lvlKey);
+        levels[lvl].forEach((id, i) => {
+          const n = state.nodes.find(x => x.id === id);
+          if (!n) return;
+          if (direction === 'TB') {
+            n.x = 60 + i * 230;
+            n.y = 60 + lvl * 140;
           } else {
-            x1 = fromNode.x + fw / 2; y1 = fromNode.y + fh;
-            x2 = toNode.x + tw / 2;   y2 = toNode.y;
-            const dy = Math.max(45, Math.abs(y2 - y1) * 0.5);
-            d = `M ${x1} ${y1} C ${x1} ${y1 + dy}, ${x2} ${y2 - dy}, ${x2} ${y2}`;
-          }
-
-          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-          path.setAttribute('d', d);
-          let cls = 'edge-path';
-          let marker = 'url(#arrowDefault)';
-          if (edge.id === selectedEdgeId) { cls += ' selected'; marker = 'url(#arrowSelected)'; }
-          else if (activeSimEdges.has(edge.id)) { cls += ' active-sim'; marker = 'url(#arrowActive)'; }
-          path.setAttribute('class', cls);
-          path.setAttribute('marker-end', marker);
-          path.addEventListener('click', (e) => {
-            e.stopPropagation();
-            selectedEdgeId = edge.id;
-            selectedNodeId = null;
-            renderAll();
-          });
-          edgesGroup.appendChild(path);
-
-          if (edge.label) {
-            const mx = (x1 + x2) / 2;
-            const my = (y1 + y2) / 2;
-            const w = edge.label.length * 7 + 16;
-            const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-            rect.setAttribute('x', mx - w / 2);
-            rect.setAttribute('y', my - 11);
-            rect.setAttribute('width', w);
-            rect.setAttribute('height', 22);
-            rect.setAttribute('rx', 6);
-            let bgCls = 'edge-label-bg';
-            if (edge.label === 'EVET') bgCls += ' yes';
-            if (edge.label === 'HAYIR') bgCls += ' no';
-            if (edge.id === selectedEdgeId) bgCls += ' selected';
-            rect.setAttribute('class', bgCls);
-            rect.addEventListener('click', (e) => { e.stopPropagation(); selectedEdgeId = edge.id; selectedNodeId = null; renderAll(); });
-
-            const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-            txt.setAttribute('x', mx);
-            txt.setAttribute('y', my);
-            txt.setAttribute('class', 'edge-label-text');
-            txt.textContent = edge.label;
-            txt.addEventListener('click', (e) => { e.stopPropagation(); selectedEdgeId = edge.id; selectedNodeId = null; renderAll(); });
-
-            edgesGroup.appendChild(rect);
-            edgesGroup.appendChild(txt);
+            n.x = 60 + lvl * 250;
+            n.y = 60 + i * 120;
           }
         });
-      }
+      });
+      renderNodesAndEdges();
+      fitToScreen();
+    }
 
-      function renderParameters() {
-        paramCountEl.textContent = state.parameters.length;
-        paramListEl.innerHTML = '';
-        if (state.parameters.length === 0) {
-          paramListEl.innerHTML = '<div class="muted">Parametre eklenmedi.</div>';
-          return;
+    function addNode(type) {
+      const id = 'n' + Date.now();
+      const titles = { start: 'Başlangıç', decision: 'Yeni Karar', action: 'Yeni İşlem', subflow: 'Alt Akış', end: 'Bitiş' };
+      state.nodes.push({
+        id, type, title: titles[type] || 'Düğüm',
+        x: Math.round((120 - panX) / scale),
+        y: Math.round((120 - panY) / scale),
+        logic: 'AND', rules: [], actions: [], targetFile: ''
+      });
+      renderNodesAndEdges();
+      selectNode(id);
+    }
+
+    function toggleConnectMode() {
+      connectMode = !connectMode;
+      connectFromId = null;
+      document.getElementById('connectBtn').classList.toggle('active', connectMode);
+      log(connectMode ? 'Bağlama modu açık: önce kaynak, sonra hedef düğüme dokunun.' : 'Bağlama modu kapandı.');
+    }
+
+    function handleConnectClick(id) {
+      if (!connectFromId) {
+        connectFromId = id;
+        log(`Kaynak seçildi: ${id}`);
+      } else {
+        if (connectFromId !== id) {
+          state.edges.push({ from: connectFromId, to: id, label: '' });
+          log(`Bağlandı: ${connectFromId} → ${id}`);
         }
-        state.parameters.forEach((p, idx) => {
-          const item = document.createElement('div');
-          item.className = 'param-item';
-          const ctrl = p.type === 'boolean'
-            ? `<select class="select" data-pv="${idx}">
-                 <option value="true" ${String(p.value) === 'true' ? 'selected' : ''}>true (Doğru)</option>
-                 <option value="false" ${String(p.value) === 'false' ? 'selected' : ''}>false (Yanlış)</option>
-               </select>`
-            : `<input type="${p.type === 'number' ? 'number' : 'text'}" class="input" data-pv="${idx}" value="${escapeHtml(p.value)}" />`;
-
-          item.innerHTML = `
-            <div class="param-item-head">
-              <div><span class="param-name">${escapeHtml(p.name)}</span> <span class="param-type">(${p.type})</span></div>
-              <button class="btn btn-sm btn-danger" data-pd="${idx}" style="padding:2px 6px;">✕</button>
-            </div>
-            ${ctrl}
-          `;
-          item.querySelector(`[data-pv="${idx}"]`).addEventListener('input', (e) => {
-            state.parameters[idx].value = coerceValue(e.target.value, p.type);
-          });
-          item.querySelector(`[data-pv="${idx}"]`).addEventListener('change', (e) => {
-            state.parameters[idx].value = coerceValue(e.target.value, p.type);
-          });
-          item.querySelector(`[data-pd="${idx}"]`).addEventListener('click', () => {
-            state.parameters.splice(idx, 1);
-            renderAll();
-          });
-          paramListEl.appendChild(item);
-        });
+        connectFromId = null;
+        connectMode = false;
+        document.getElementById('connectBtn').classList.remove('active');
+        renderNodesAndEdges();
       }
+    }
 
-      function renderInspector() {
-        if (selectedNodeId) {
-          const node = state.nodes.find(n => n.id === selectedNodeId);
-          if (!node) { selectedNodeId = null; renderInspector(); return; }
-          const meta = NODE_META[node.type] || NODE_META.action;
-          let extra = '';
+    // ---------- Parameters ----------
+    function renderParams() {
+      const list = document.getElementById('paramsList');
+      list.innerHTML = '';
+      Object.entries(state.parameters).forEach(([name, meta]) => {
+        const row = document.createElement('div');
+        row.className = 'param-row';
+        row.innerHTML = `
+          <div class="row-inline" style="justify-content:space-between;">
+            <strong style="font-size:12px;">${name} <span style="color:var(--muted);font-weight:400;">(${meta.type})</span></strong>
+            <button class="danger" style="padding:2px 6px;" onclick="deleteParam('${name}')">✕</button>
+          </div>
+          <input class="field" value="${meta.value}" onchange="updateParamVal('${name}', this.value)" />
+        `;
+        list.appendChild(row);
+      });
+    }
+    function addParameter() {
+      const name = document.getElementById('newParamName').value.trim();
+      const type = document.getElementById('newParamType').value;
+      const val = document.getElementById('newParamVal').value;
+      if (!name) return;
+      state.parameters[name] = { type, value: type === 'number' ? Number(val || 0) : type === 'boolean' ? (val === 'true') : val };
+      document.getElementById('newParamName').value = '';
+      document.getElementById('newParamVal').value = '';
+      renderParams();
+    }
+    function updateParamVal(name, val) {
+      const t = state.parameters[name].type;
+      state.parameters[name].value = t === 'number' ? Number(val) : t === 'boolean' ? (val === 'true') : val;
+    }
+    function deleteParam(name) {
+      delete state.parameters[name];
+      renderParams();
+    }
 
-          if (node.type === 'decision') {
-            const rulesHtml = (node.rules || []).map((r, ri) => `
-              <div class="rule-card">
-                <div class="form-row">
-                  <select class="select" data-rp="${ri}">
-                    <option value="">-- Parametre --</option>
-                    ${state.parameters.map(p => `<option value="${escapeHtml(p.name)}" ${r.param === p.name ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
-                  </select>
-                  <button class="btn btn-sm btn-danger" data-rd="${ri}">✕</button>
-                </div>
-                <div class="form-row">
-                  <select class="select" data-ro="${ri}" style="width:42%;">
-                    ${['==', '!=', '>', '>=', '<', '<='].map(op => `<option value="${op}" ${r.op === op ? 'selected' : ''}>${op}</option>`).join('')}
-                  </select>
-                  <input type="text" class="input" data-rv="${ri}" value="${escapeHtml(r.val)}" placeholder="Değer" style="width:58%;" />
-                </div>
-              </div>
-            `).join('');
+    // ---------- Inspector ----------
+    function selectNode(id) {
+      selectedNodeId = id;
+      selectedEdgeIndex = null;
+      const n = state.nodes.find(x => x.id === id);
+      if (!n) return;
+      renderNodesAndEdges();
 
-            extra = `
-              <div class="section-card">
-                <div class="section-title">
-                  <span>Kural Oluşturucu</span>
-                  <select class="select" id="inspLogic" style="width:auto;padding:2px 6px;font-size:10px;">
-                    <option value="AND" ${node.logic !== 'OR' ? 'selected' : ''}>AND (VE)</option>
-                    <option value="OR" ${node.logic === 'OR' ? 'selected' : ''}>OR (VEYA)</option>
-                  </select>
-                </div>
-                ${rulesHtml || '<div class="muted">Koşul yok.</div>'}
-                <button class="btn btn-sm btn-primary" id="btnAddRule">+ Koşul Ekle</button>
-              </div>
-            `;
-          } else if (node.type === 'action') {
-            const actsHtml = (node.actions || []).map((a, ai) => `
-              <div class="rule-card">
-                <div class="form-row">
-                  <select class="select" data-ap="${ai}">
-                    <option value="">-- Sadece Log --</option>
-                    ${state.parameters.map(p => `<option value="${escapeHtml(p.name)}" ${a.param === p.name ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
-                  </select>
-                  <button class="btn btn-sm btn-danger" data-ad="${ai}">✕</button>
-                </div>
-                <input type="text" class="input" data-av="${ai}" value="${escapeHtml(a.val)}" placeholder="Yeni değer" />
-                <input type="text" class="input" data-al="${ai}" value="${escapeHtml(a.log)}" placeholder="Log mesajı (opsiyonel)" />
-              </div>
-            `).join('');
-            extra = `
-              <div class="section-card">
-                <div class="section-title"><span>Aksiyonlar</span></div>
-                ${actsHtml || '<div class="muted">Aksiyon yok.</div>'}
-                <button class="btn btn-sm btn-primary" id="btnAddAction">+ Aksiyon Ekle</button>
-              </div>
-            `;
-          } else if (node.type === 'subflow') {
-            extra = `
-              <div class="section-card">
-                <div class="section-title"><span>Alt Akış (Subflow)</span></div>
-                <label class="label">Hedef JSON Dosya Adı</label>
-                <input type="text" class="input" id="inspSubflowFile" value="${escapeHtml(node.targetFile || '')}" placeholder="örn: sinyal_motoru.json" />
-                <button class="btn btn-sm btn-primary" id="btnOpenSubflow">⧉ Alt Akışı Aç</button>
-                <div class="muted">İpucu: Diyagramda bu düğüme çift tıklayarak da alt akışı açabilirsiniz.</div>
-              </div>
-            `;
-          }
-
-          inspectorPane.innerHTML = `
-            <div class="section-card">
-              <div class="section-title">
-                <span>${meta.icon} ${meta.label}</span>
-                <button class="btn btn-sm btn-danger" id="btnDelNode">Sil</button>
-              </div>
-              <label class="label">Başlık</label>
-              <input type="text" class="input" id="inspTitle" value="${escapeHtml(node.title)}" />
-              <label class="label">Açıklama</label>
-              <textarea class="textarea" id="inspDesc">${escapeHtml(node.description || '')}</textarea>
-            </div>
-            ${extra}
-          `;
-
-          document.getElementById('inspTitle').addEventListener('input', (e) => { node.title = e.target.value; renderNodes(); renderEdges(); });
-          document.getElementById('inspDesc').addEventListener('input', (e) => { node.description = e.target.value; renderNodes(); });
-          document.getElementById('btnDelNode').addEventListener('click', () => {
-            state.nodes = state.nodes.filter(n => n.id !== node.id);
-            state.edges = state.edges.filter(ed => ed.from !== node.id && ed.to !== node.id);
-            selectedNodeId = null;
-            renderAll();
-          });
-
-          if (node.type === 'decision') {
-            document.getElementById('inspLogic').addEventListener('change', (e) => { node.logic = e.target.value; renderNodes(); });
-            document.getElementById('btnAddRule').addEventListener('click', () => {
-              node.rules.push({ param: state.parameters[0]?.name || '', op: '==', val: '' });
-              renderAll();
-            });
-            inspectorPane.querySelectorAll('[data-rp]').forEach(el => el.addEventListener('change', e => { node.rules[e.target.dataset.rp].param = e.target.value; renderNodes(); }));
-            inspectorPane.querySelectorAll('[data-ro]').forEach(el => el.addEventListener('change', e => { node.rules[e.target.dataset.ro].op = e.target.value; renderNodes(); }));
-            inspectorPane.querySelectorAll('[data-rv]').forEach(el => el.addEventListener('input', e => { node.rules[e.target.dataset.rv].val = e.target.value; renderNodes(); }));
-            inspectorPane.querySelectorAll('[data-rd]').forEach(el => el.addEventListener('click', e => { node.rules.splice(e.target.dataset.rd, 1); renderAll(); }));
-          } else if (node.type === 'action') {
-            document.getElementById('btnAddAction').addEventListener('click', () => {
-              node.actions.push({ param: state.parameters[0]?.name || '', val: '', log: '' });
-              renderAll();
-            });
-            inspectorPane.querySelectorAll('[data-ap]').forEach(el => el.addEventListener('change', e => { node.actions[e.target.dataset.ap].param = e.target.value; renderNodes(); }));
-            inspectorPane.querySelectorAll('[data-av]').forEach(el => el.addEventListener('input', e => { node.actions[e.target.dataset.av].val = e.target.value; renderNodes(); }));
-            inspectorPane.querySelectorAll('[data-al]').forEach(el => el.addEventListener('input', e => { node.actions[e.target.dataset.al].log = e.target.value; renderNodes(); }));
-            inspectorPane.querySelectorAll('[data-ad]').forEach(el => el.addEventListener('click', e => { node.actions.splice(e.target.dataset.ad, 1); renderAll(); }));
-          } else if (node.type === 'subflow') {
-            document.getElementById('inspSubflowFile').addEventListener('input', e => { node.targetFile = e.target.value.trim(); renderNodes(); });
-            document.getElementById('btnOpenSubflow').addEventListener('click', async () => {
-              if (!node.targetFile) return showToast('Önce hedef dosya adını yazın.', 'error');
-              const sub = await loadProjectDataByFile(node.targetFile);
-              if (sub) { loadProjectObject(sub); showToast(`Açıldı: ${node.targetFile}`, 'success'); }
-              else showToast(`"${node.targetFile}" bulunamadı.`, 'error');
-            });
-          }
-          return;
-        }
-
-        if (selectedEdgeId) {
-          const edge = state.edges.find(e => e.id === selectedEdgeId);
-          if (!edge) { selectedEdgeId = null; renderInspector(); return; }
-          inspectorPane.innerHTML = `
-            <div class="section-card">
-              <div class="section-title">
-                <span>Bağlantı (Ok)</span>
-                <button class="btn btn-sm btn-danger" id="btnDelEdge">Sil</button>
-              </div>
-              <label class="label">Dal Etiketi</label>
-              <select class="select" id="inspEdgeLabel">
-                <option value="" ${!edge.label ? 'selected' : ''}>Boş (Varsayılan)</option>
-                <option value="EVET" ${edge.label === 'EVET' ? 'selected' : ''}>EVET</option>
-                <option value="HAYIR" ${edge.label === 'HAYIR' ? 'selected' : ''}>HAYIR</option>
+      const body = document.getElementById('inspectorBody');
+      let extra = '';
+      if (n.type === 'subflow') {
+        extra = `
+          <label style="display:block;margin-top:8px;">Hedef Alt Akış Dosyası (.json)</label>
+          <input class="field" value="${n.targetFile || ''}" placeholder="orn: alt_akis.json" onchange="updateNodeField('${n.id}', 'targetFile', this.value)" />
+        `;
+      } else if (n.type === 'decision') {
+        const rulesHtml = (n.rules || []).map((r, i) => `
+          <div class="rule-row">
+            <input class="field" placeholder="param" value="${r.param}" onchange="updateRule('${n.id}', ${i}, 'param', this.value)" />
+            <div class="row-inline">
+              <select class="field" onchange="updateRule('${n.id}', ${i}, 'op', this.value)">
+                ${['==','!=','>','<','>=','<='].map(op => `<option ${r.op===op?'selected':''}>${op}</option>`).join('')}
               </select>
-            </div>
-          `;
-          document.getElementById('inspEdgeLabel').addEventListener('change', e => { edge.label = e.target.value; renderEdges(); });
-          document.getElementById('btnDelEdge').addEventListener('click', () => {
-            state.edges = state.edges.filter(ed => ed.id !== edge.id);
-            selectedEdgeId = null;
-            renderAll();
-          });
-          return;
-        }
-
-        inspectorPane.innerHTML = `
-          <div class="section-card">
-            <div class="section-title"><span>Özellik Denetçisi</span></div>
-            <div class="muted">
-              • Düzenlemek için bir düğüme veya oka tıklayın.<br><br>
-              • Tuvali kaydırmak için boş alana basılı tutup sürükleyin.<br><br>
-              • <strong>Subflow</strong> düğümüne çift tıklayarak bağlı alt akışı açabilirsiniz.
+              <input class="field" placeholder="değer" value="${r.val}" onchange="updateRule('${n.id}', ${i}, 'val', this.value)" />
             </div>
           </div>
+        `).join('');
+        extra = `
+          <label style="display:block;margin-top:8px;">Koşullar (${n.logic || 'AND'})</label>
+          ${rulesHtml}
+          <button onclick="addRule('${n.id}')">+ Koşul Ekle</button>
+        `;
+      } else if (n.type === 'action') {
+        const actHtml = (n.actions || []).map((a, i) => `
+          <div class="rule-row">
+            <input class="field" placeholder="param" value="${a.param}" onchange="updateAction('${n.id}', ${i}, 'param', this.value)" />
+            <input class="field" placeholder="yeni değer" value="${a.val}" onchange="updateAction('${n.id}', ${i}, 'val', this.value)" />
+            <input class="field" placeholder="log mesajı" value="${a.log || ''}" onchange="updateAction('${n.id}', ${i}, 'log', this.value)" />
+          </div>
+        `).join('');
+        extra = `
+          <label style="display:block;margin-top:8px;">Aksiyonlar</label>
+          ${actHtml}
+          <button onclick="addAction('${n.id}')">+ Aksiyon Ekle</button>
         `;
       }
 
-      function renderAll() {
-        projectNameInput.value = state.projectName;
-        renderNodes();
-        renderEdges();
-        renderParameters();
-        renderInspector();
-      }
+      body.innerHTML = `
+        <label>Başlık</label>
+        <input class="field" value="${n.title}" onchange="updateNodeField('${n.id}', 'title', this.value)" />
+        ${extra}
+        <button class="danger" style="margin-top:12px;width:100%;" onclick="deleteSelectedNode()">Düğümü Sil</button>
+      `;
+    }
 
-      /* =======================================================
-         9. DÜĞÜM / BAĞLANTI / PROJE İŞLEMLERİ
-         ======================================================= */
-      function addNode(type) {
-        const rect = canvasContainer.getBoundingClientRect();
-        const center = screenToWorld(rect.left + rect.width / 2, rect.top + rect.height / 2);
-        const n = {
-          id: uid('n'),
-          type,
-          title: NODE_META[type]?.label || 'Düğüm',
-          description: '',
-          x: Math.round(center.x - NODE_WIDTH / 2),
-          y: Math.round(center.y - 40),
-          logic: 'AND',
-          rules: type === 'decision' && state.parameters[0] ? [{ param: state.parameters[0].name, op: '==', val: '' }] : [],
-          actions: type === 'action' && state.parameters[0] ? [{ param: state.parameters[0].name, val: '', log: '' }] : [],
-          targetFile: type === 'subflow' ? 'sinyal_motoru.json' : ''
-        };
-        state.nodes.push(n);
-        selectedNodeId = n.id;
-        selectedEdgeId = null;
-        renderAll();
-      }
+    function updateNodeField(id, field, val) {
+      const n = state.nodes.find(x => x.id === id);
+      if (n) { n[field] = val; renderNodesAndEdges(); }
+    }
+    function addRule(id) {
+      const n = state.nodes.find(x => x.id === id);
+      if (!n) return;
+      n.rules = n.rules || [];
+      n.rules.push({ param: '', op: '==', val: '' });
+      selectNode(id);
+    }
+    function updateRule(id, i, key, val) {
+      const n = state.nodes.find(x => x.id === id);
+      if (n && n.rules[i]) { n.rules[i][key] = val; renderNodesAndEdges(); }
+    }
+    function addAction(id) {
+      const n = state.nodes.find(x => x.id === id);
+      if (!n) return;
+      n.actions = n.actions || [];
+      n.actions.push({ param: '', val: '', log: '' });
+      selectNode(id);
+    }
+    function updateAction(id, i, key, val) {
+      const n = state.nodes.find(x => x.id === id);
+      if (n && n.actions[i]) { n.actions[i][key] = val; renderNodesAndEdges(); }
+    }
+    function deleteSelectedNode() {
+      if (!selectedNodeId) return;
+      state.nodes = state.nodes.filter(n => n.id !== selectedNodeId);
+      state.edges = state.edges.filter(e => e.from !== selectedNodeId && e.to !== selectedNodeId);
+      selectedNodeId = null;
+      document.getElementById('inspectorBody').innerHTML = 'Düğüm silindi.';
+      renderNodesAndEdges();
+    }
 
-      function createEdge(fromId, toId) {
-        if (fromId === toId || state.edges.some(e => e.from === fromId && e.to === toId)) return;
-        const fromNode = state.nodes.find(n => n.id === fromId);
-        let label = '';
-        if (fromNode && fromNode.type === 'decision') {
-          const hasYes = state.edges.some(e => e.from === fromId && e.label === 'EVET');
-          label = hasYes ? 'HAYIR' : 'EVET';
-        }
-        const edge = { id: uid('e'), from: fromId, to: toId, label };
-        state.edges.push(edge);
-        selectedEdgeId = edge.id;
-        selectedNodeId = null;
-      }
+    function selectEdge(idx) {
+      selectedEdgeIndex = idx;
+      selectedNodeId = null;
+      const e = state.edges[idx];
+      if (!e) return;
+      renderNodesAndEdges();
+      document.getElementById('inspectorBody').innerHTML = `
+        <label>Bağlantı Etiketi (EVET / HAYIR)</label>
+        <input class="field" value="${e.label || ''}" onchange="state.edges[${idx}].label = this.value; renderNodesAndEdges();" />
+        <button class="danger" style="margin-top:12px;width:100%;" onclick="state.edges.splice(${idx},1); selectedEdgeIndex=null; renderNodesAndEdges(); document.getElementById('inspectorBody').innerHTML='Bağlantı silindi.';">Bağlantıyı Sil</button>
+      `;
+    }
 
-      function loadProjectObject(rawObj) {
-        state = normalizeProject(rawObj);
-        setDirection(state.direction || 'TB');
-        selectedNodeId = null;
-        selectedEdgeId = null;
-        activeSimNodes.clear();
-        activeSimEdges.clear();
-        renderAll();
-        fitToScreen();
-        refreshProjectList();
-      }
+    // ---------- Simulation ----------
+    function clearHighlights() {
+      state.nodes.forEach(n => delete n._active);
+      state.edges.forEach(e => delete e._active);
+      renderNodesAndEdges();
+      document.getElementById('logBox').textContent = 'Temizlendi.';
+    }
 
-      async function refreshProjectList() {
-        projectListEl.innerHTML = '';
-        if (directoryHandle) {
-          projectListTitle.textContent = 'Klasördeki Projeler (.json)';
-          selectedFolderName.textContent = `📁 ${directoryHandle.name}`;
-          storageBadge.textContent = `Klasör: ${directoryHandle.name}`;
-          storageBadge.className = 'badge badge-fs';
-          const items = [];
-          try {
-            for await (const [name, handle] of directoryHandle.entries()) {
-              if (handle.kind === 'file' && name.toLowerCase().endsWith('.json')) items.push({ name, handle });
+    function evalCondition(rule, params) {
+      const leftObj = params[rule.param];
+      const left = leftObj !== undefined ? leftObj.value : rule.param;
+      let right = rule.val;
+      if (typeof left === 'number') right = Number(right);
+      if (typeof left === 'boolean') right = (String(right) === 'true');
+      switch (rule.op) {
+        case '==': return left == right;
+        case '!=': return left != right;
+        case '>': return left > right;
+        case '<': return left < right;
+        case '>=': return left >= right;
+        case '<=': return left <= right;
+        default: return false;
+      }
+    }
+
+    function runSimulation() {
+      clearHighlights();
+      document.getElementById('logBox').textContent = 'Simülasyon başladı...';
+      const simParams = JSON.parse(JSON.stringify(state.parameters));
+      simulateFlow(state, simParams, 0);
+      renderNodesAndEdges();
+    }
+
+    function simulateFlow(flow, params, depth) {
+      if (depth > 5) { log('HATA: Alt akış derinlik sınırı aşıldı!'); return; }
+      const pad = '  '.repeat(depth);
+      let current = flow.nodes.find(n => n.type === 'start');
+      let steps = 0;
+
+      while (current && steps < 100) {
+        steps++;
+        current._active = true;
+        log(`${pad}→ [${typeLabel(current.type)}] ${current.title}`);
+
+        if (current.type === 'action') {
+          (current.actions || []).forEach(a => {
+            if (a.param && params[a.param]) {
+              const t = params[a.param].type;
+              params[a.param].value = t === 'number' ? Number(a.val) : t === 'boolean' ? (a.val === 'true') : a.val;
             }
-          } catch (err) {
-            showToast('Klasör okunamadı: ' + err.message, 'error');
-          }
-          items.sort((a, b) => a.name.localeCompare(b.name));
-          projectCountEl.textContent = items.length;
-          items.forEach(({ name, handle }) => {
-            const row = document.createElement('div');
-            row.className = 'project-item' + (name === sanitizeFileName(state.projectName) + '.json' ? ' active' : '');
-            row.innerHTML = `<span class="project-item-name">📄 ${escapeHtml(name)}</span><button class="btn btn-sm btn-danger" style="padding:2px 6px;">✕</button>`;
-            row.querySelector('span').addEventListener('click', async () => {
-              try {
-                const file = await handle.getFile();
-                loadProjectObject(JSON.parse(await file.text()));
-                showToast(`Açıldı: ${name}`, 'success');
-              } catch (err) { showToast('Açılamadı: ' + err.message, 'error'); }
-            });
-            row.querySelector('button').addEventListener('click', async (e) => {
-              e.stopPropagation();
-              try { await directoryHandle.removeEntry(name); refreshProjectList(); } catch (_) {}
-            });
-            projectListEl.appendChild(row);
+            if (a.log) log(`${pad}   • ${a.log}`);
           });
-        } else {
-          projectListTitle.textContent = 'Yerel Bellek Projeleri';
-          selectedFolderName.textContent = 'Klasör seçilmedi (localStorage aktif)';
-          storageBadge.textContent = 'Yerel Bellek';
-          storageBadge.className = 'badge badge-ls';
-          const keys = [];
-          for (let i = 0; i < localStorage.length; i++) {
-            const k = localStorage.key(i);
-            if (k && k.startsWith(LS_PREFIX)) keys.push(k);
+        } else if (current.type === 'subflow' && current.targetFile) {
+          const raw = localStorage.getItem(STORAGE_PREFIX + current.targetFile.replace(/\.json$/i, ''));
+          if (raw) {
+            log(`${pad}   ⧉ Alt akış açılıyor: ${current.targetFile}`);
+            simulateFlow(JSON.parse(raw), params, depth + 1);
+          } else {
+            log(`${pad}   ⚠ Alt akış bulunamadı: ${current.targetFile}`);
           }
-          keys.sort();
-          projectCountEl.textContent = keys.length;
-          keys.forEach(k => {
-            const label = k.replace(LS_PREFIX, '');
-            const row = document.createElement('div');
-            row.className = 'project-item' + (label === sanitizeFileName(state.projectName) ? ' active' : '');
-            row.innerHTML = `<span class="project-item-name">🗂 ${escapeHtml(label)}.json</span><button class="btn btn-sm btn-danger" style="padding:2px 6px;">✕</button>`;
-            row.querySelector('span').addEventListener('click', () => {
-              try { loadProjectObject(JSON.parse(localStorage.getItem(k))); showToast(`Açıldı: ${label}`, 'success'); } catch (_) {}
-            });
-            row.querySelector('button').addEventListener('click', (e) => {
-              e.stopPropagation();
-              localStorage.removeItem(k);
-              refreshProjectList();
-            });
-            projectListEl.appendChild(row);
-          });
         }
-      }
 
-      async function saveProject() {
-        state.projectName = sanitizeFileName(projectNameInput.value);
-        const fileName = `${state.projectName}.json`;
-        const json = JSON.stringify(state, null, 2);
-        if (directoryHandle) {
-          try {
-            const fh = await directoryHandle.getFileHandle(fileName, { create: true });
-            const w = await fh.createWritable();
-            await w.write(json);
-            await w.close();
-            showToast(`Klasöre kaydedildi: ${fileName}`, 'success');
-            refreshProjectList();
-            return;
-          } catch (err) { showToast('Klasöre yazılamadı: ' + err.message, 'error'); }
+        if (current.type === 'end') break;
+
+        const outs = flow.edges.filter(e => e.from === current.id);
+        if (!outs.length) break;
+
+        let nextEdge = outs[0];
+        if (current.type === 'decision' && (current.rules || []).length) {
+          const res = (current.logic === 'OR')
+            ? current.rules.some(r => evalCondition(r, params))
+            : current.rules.every(r => evalCondition(r, params));
+          log(`${pad}   ? Sonuç: ${res ? 'EVET' : 'HAYIR'}`);
+          nextEdge = outs.find(e => (e.label || '').toUpperCase() === (res ? 'EVET' : 'HAYIR')) || outs[0];
         }
-        localStorage.setItem(LS_PREFIX + state.projectName, json);
-        showToast(`Yerel belleğe kaydedildi: ${fileName}`, 'success');
-        refreshProjectList();
+        nextEdge._active = true;
+        current = flow.nodes.find(n => n.id === nextEdge.to);
       }
+      if (steps >= 100) log(`${pad}HATA: Sonsuz döngü sınırı (100 adım) aşıldı.`);
+    }
 
-      /* =======================================================
-         10. OLAY DİNLEYİCİLERİ
-         ======================================================= */
-      projectNameInput.addEventListener('input', e => { state.projectName = e.target.value; });
-      btnToggleDir.addEventListener('click', () => setDirection(flowDir === 'TB' ? 'LR' : 'TB'));
-      document.getElementById('btnAutoLayout').addEventListener('click', autoLayout);
-      document.getElementById('btnZoomIn').addEventListener('click', () => zoomAt(1.18));
-      document.getElementById('btnZoomOut').addEventListener('click', () => zoomAt(1 / 1.18));
-      document.getElementById('btnZoomReset').addEventListener('click', () => { zoom = 1; applyTransform(); });
-      document.getElementById('btnFitScreen').addEventListener('click', fitToScreen);
-      document.getElementById('btnSaveProject').addEventListener('click', saveProject);
-      document.getElementById('btnRunSim').addEventListener('click', runSimulation);
-      document.getElementById('btnResetSim').addEventListener('click', () => { activeSimNodes.clear(); activeSimEdges.clear(); renderAll(); });
-      document.getElementById('btnClearLog').addEventListener('click', clearLog);
-      document.getElementById('btnRefreshProjects').addEventListener('click', refreshProjectList);
+    // ---------- File & Storage Management ----------
+    function newProject() {
+      const name = prompt('Yeni proje adı:', 'yeni_akis');
+      if (!name) return;
+      state = {
+        projectName: name,
+        parameters: {},
+        nodes: [
+          { id: 'n1', type: 'start', title: 'Başlangıç', x: 180, y: 60, rules: [], actions: [] },
+          { id: 'n2', type: 'end', title: 'Bitiş', x: 180, y: 220, rules: [], actions: [] }
+        ],
+        edges: [{ from: 'n1', to: 'n2', label: '' }]
+      };
+      document.getElementById('projectName').value = name;
+      renderParams();
+      renderNodesAndEdges();
+      fitToScreen();
+    }
 
-      document.getElementById('btnPickDir').addEventListener('click', async () => {
-        if (!fsSupported) { fsApiWarning.classList.remove('hidden'); return showToast('Tarayıcı desteklemiyor.', 'error'); }
+    async function pickFolder() {
+      if (!window.showDirectoryPicker) {
+        alert('Bu tarayıcı yerel klasör seçimini desteklemiyor. İndir / Yükle veya yerel hafızayı kullanabilirsiniz.');
+        return;
+      }
+      try {
+        dirHandle = await window.showDirectoryPicker();
+        switchTab('projects');
+      } catch (e) {}
+    }
+
+    async function saveProject() {
+      state.projectName = document.getElementById('projectName').value.trim() || 'yeni_akis';
+      const clean = JSON.stringify(state, (k, v) => k.startsWith('_') ? undefined : v, 2);
+      localStorage.setItem(STORAGE_PREFIX + state.projectName, clean);
+
+      if (dirHandle) {
         try {
-          directoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-          await refreshProjectList();
-          document.querySelector('[data-tab="projects"]').click();
-          showToast(`Klasör bağlandı: ${directoryHandle.name}`, 'success');
+          const fh = await dirHandle.getFileHandle(state.projectName + '.json', { create: true });
+          const w = await fh.createWritable();
+          await w.write(clean);
+          await w.close();
+          log(`Klasöre kaydedildi: ${state.projectName}.json`);
+          return;
+        } catch (e) {}
+      }
+      log(`Yerel hafızaya kaydedildi: ${state.projectName}`);
+    }
+
+    function exportJSON() {
+      state.projectName = document.getElementById('projectName').value.trim() || 'yeni_akis';
+      const clean = JSON.stringify(state, (k, v) => k.startsWith('_') ? undefined : v, 2);
+      const blob = new Blob([clean], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = state.projectName + '.json';
+      a.click();
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state = JSON.parse(reader.result);
+          document.getElementById('projectName').value = state.projectName || file.name.replace(/\.json$/i, '');
+          renderParams();
+          renderNodesAndEdges();
+          fitToScreen();
+          log(`Yüklendi: ${file.name}`);
         } catch (err) {
-          if (err.name !== 'AbortError') showToast('Klasör seçilemedi.', 'error');
+          alert('Geçersiz JSON dosyası.');
         }
-      });
+      };
+      reader.readAsText(file);
+    }
 
-      document.getElementById('btnNewProject').addEventListener('click', () => {
-        state = {
-          projectName: 'yeni_is_' + Math.floor(Math.random() * 900 + 100),
-          direction: flowDir,
-          parameters: [{ name: 'deger', type: 'number', value: 100 }],
-          nodes: [{ id: 'n_start', type: 'start', title: 'Başlangıç', description: '', x: 300, y: 60, logic: 'AND', rules: [], actions: [], targetFile: '' }],
-          edges: []
-        };
-        selectedNodeId = null; selectedEdgeId = null; activeSimNodes.clear(); activeSimEdges.clear();
-        renderAll(); fitToScreen();
-      });
-
-      document.getElementById('btnExportJson').addEventListener('click', () => {
-        const fn = `${sanitizeFileName(state.projectName)}.json`;
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = fn;
-        a.click();
-        URL.revokeObjectURL(a.href);
-      });
-
-      document.getElementById('btnImportJson').addEventListener('click', () => hiddenFileInput.click());
-      hiddenFileInput.addEventListener('change', (e) => {
-        const f = e.target.files[0];
-        if (!f) return;
-        const r = new FileReader();
-        r.onload = () => {
-          try { loadProjectObject(JSON.parse(r.result)); showToast(`Yüklendi: ${f.name}`, 'success'); }
-          catch (_) { showToast('Geçersiz JSON dosyası.', 'error'); }
-        };
-        r.readAsText(f);
-        e.target.value = '';
-      });
-
-      btnConnectMode.addEventListener('click', () => {
-        connectMode = !connectMode;
-        connectSourceId = null;
-        btnConnectMode.classList.toggle('btn-active-mode', connectMode);
-        renderNodes();
-      });
-
-      document.querySelectorAll('.panel-tab').forEach(tab => {
-        tab.addEventListener('click', () => {
-          document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
-          tab.classList.add('active');
-          const t = tab.dataset.tab;
-          document.getElementById('tab-params').classList.toggle('hidden', t !== 'params');
-          document.getElementById('tab-projects').classList.toggle('hidden', t !== 'projects');
-        });
-      });
-
-      document.querySelectorAll('[data-add-node]').forEach(btn => {
-        btn.addEventListener('click', () => addNode(btn.dataset.addNode));
-      });
-
-      document.getElementById('btnAddParam').addEventListener('click', () => {
-        const nameEl = document.getElementById('newParamName');
-        const typeEl = document.getElementById('newParamType');
-        const valEl = document.getElementById('newParamValue');
-        const name = nameEl.value.trim().replace(/\s+/g, '_');
-        if (!name || state.parameters.some(p => p.name === name)) return showToast('Geçerli ve benzersiz bir isim girin.', 'error');
-        state.parameters.push({ name, type: typeEl.value, value: coerceValue(valEl.value, typeEl.value) });
-        nameEl.value = ''; valEl.value = '';
-        renderAll();
-      });
-
-      // Tuval Pan & Zoom olayları
-      canvasContainer.addEventListener('mousedown', (e) => {
-        if (e.button !== 0) return;
-        isPanning = true;
-        panStart = { x: e.clientX, y: e.clientY, panX, panY };
-        canvasContainer.classList.add('panning');
-        selectedNodeId = null;
-        selectedEdgeId = null;
-        connectSourceId = null;
-        renderAll();
-      });
-
-      canvasContainer.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        zoomAt(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY);
-      }, { passive: false });
-
-      window.addEventListener('mousemove', (e) => {
-        if (isPanning) {
-          panX = panStart.panX + (e.clientX - panStart.x);
-          panY = panStart.panY + (e.clientY - panStart.y);
-          applyTransform();
-        } else if (dragNodeInfo) {
-          const node = state.nodes.find(n => n.id === dragNodeInfo.id);
-          if (node) {
-            const w = screenToWorld(e.clientX, e.clientY);
-            node.x = Math.round(w.x - dragNodeInfo.offsetX);
-            node.y = Math.round(w.y - dragNodeInfo.offsetY);
-            const el = nodesLayer.querySelector(`[data-node-id="${node.id}"]`);
-            if (el) { el.style.left = `${node.x}px`; el.style.top = `${node.y}px`; }
-            renderEdges();
-          }
-        } else if (isDraggingPort && connectSourceId) {
-          const fromNode = state.nodes.find(n => n.id === connectSourceId);
-          const fromEl = fromNode ? nodesLayer.querySelector(`[data-node-id="${fromNode.id}"]`) : null;
-          if (fromNode && fromEl) {
-            const fw = fromEl.offsetWidth, fh = fromEl.offsetHeight;
-            const w = screenToWorld(e.clientX, e.clientY);
-            const x1 = flowDir === 'LR' ? fromNode.x + fw : fromNode.x + fw / 2;
-            const y1 = flowDir === 'LR' ? fromNode.y + fh / 2 : fromNode.y + fh;
-            const d = flowDir === 'LR'
-              ? `M ${x1} ${y1} C ${x1 + 60} ${y1}, ${w.x - 60} ${w.y}, ${w.x} ${w.y}`
-              : `M ${x1} ${y1} C ${x1} ${y1 + 60}, ${w.x} ${w.y - 60}, ${w.x} ${w.y}`;
-            tempEdgePath.setAttribute('d', d);
-          }
-        }
-      });
-
-      window.addEventListener('mouseup', () => {
-        isPanning = false;
-        canvasContainer.classList.remove('panning');
-        dragNodeInfo = null;
-        if (isDraggingPort) {
-          isDraggingPort = false;
-          connectSourceId = null;
-          tempEdgePath.classList.add('hidden');
-        }
-      });
-
-      /* =======================================================
-         11. BAŞLANGIÇ (INIT)
-         ======================================================= */
-      if (!fsSupported) fsApiWarning.classList.remove('hidden');
-
-      // Örnek ana akış ve alt akışı (sinyal_motoru.json) localStorage'a kaydet
-      if (!localStorage.getItem(LS_PREFIX + 'veri_cekme_akisi')) {
-        try { localStorage.setItem(LS_PREFIX + 'veri_cekme_akisi', JSON.stringify(createDefaultProject(), null, 2)); } catch (_) {}
+    function refreshProjectsList() {
+      const list = document.getElementById('projectsList');
+      list.innerHTML = '';
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k.startsWith(STORAGE_PREFIX)) continue;
+        const name = k.replace(STORAGE_PREFIX, '');
+        const item = document.createElement('div');
+        item.className = 'project-item';
+        item.innerHTML = `<span>${name}</span>`;
+        item.onclick = () => openProjectByName(name);
+        list.appendChild(item);
       }
-      if (!localStorage.getItem(LS_PREFIX + 'sinyal_motoru')) {
-        try { localStorage.setItem(LS_PREFIX + 'sinyal_motoru', JSON.stringify(createSampleSubflow(), null, 2)); } catch (_) {}
-      }
+    }
 
-      state = normalizeProject(createDefaultProject());
-      setDirection('TB');
-      renderAll();
-      refreshProjectList();
-      setTimeout(fitToScreen, 50);
-    })();
+    function openProjectByName(name) {
+      const raw = localStorage.getItem(STORAGE_PREFIX + name);
+      if (!raw) { alert('Proje yerel hafızada bulunamadı: ' + name); return; }
+      state = JSON.parse(raw);
+      document.getElementById('projectName').value = name;
+      renderParams();
+      renderNodesAndEdges();
+      fitToScreen();
+      log(`Açıldı: ${name}`);
+    }
+
+    // ---------- Init ----------
+    renderParams();
+    renderNodesAndEdges();
+    fitToScreen();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
